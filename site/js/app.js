@@ -2237,6 +2237,8 @@ window.addEventListener('kv-updated', function(e) {
   if (key === 'popup_inv_new_v1') {
     if (typeof renderPL === 'function') renderPL();
     if (document.getElementById('inv-new-list') && typeof renderInvNew === 'function') renderInvNew();
+    if (typeof renderWebInventory === 'function') renderWebInventory();
+    if (typeof renderVendorTodos === 'function') renderVendorTodos();
   }
 });
 
@@ -8434,11 +8436,18 @@ function renderInvNew() {
         var price = item.salePrice || item.costUsd || item.costEur || 0;
         var qty = item.qty || 1;
         var sold = (item.sold || 0) + (item.cherrySold || 0) + (item.onlineSold || 0);
+        var wsAvail = Math.max(0, qty - sold);
         var totalRevenue = price * sold;
 
         var wsDetail = '';
         if (isItemOpen) {
-          wsDetail = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 0 4px;border-top:1px dashed var(--faint)">' +
+          wsDetail = '<div style="display:flex;gap:12px;padding:10px 0 4px;border-top:1px dashed var(--faint)">' +
+            '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Total Qty</label>' +
+              '<input type="number" min="1" value="' + qty + '" oninput="invNewEditItem(' + vi + ',' + ii + ',\'qty\',+this.value)" style="margin-top:3px;width:50px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center"></div>' +
+            '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Sold</label>' +
+              '<input type="number" min="0" value="' + sold + '" oninput="invNewEditItem(' + vi + ',' + ii + ',\'sold\',+this.value)" style="margin-top:3px;width:50px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center"></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:6px 0 4px">' +
             '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Description</label>' +
               '<textarea class="field-input" placeholder="Item description..." oninput="invNewEditItem(' + vi + ',' + ii + ',\'description\',this.value)" style="margin-top:3px;min-height:50px;resize:vertical">' + esc(item.description || '') + '</textarea></div>' +
             '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Material</label>' +
@@ -8474,8 +8483,8 @@ function renderInvNew() {
             '</select>' +
             '<div style="display:flex;align-items:center;gap:2px" onclick="event.stopPropagation()"><span style="color:var(--muted);font-size:10px">$</span><input type="number" value="' + (price || '') + '" placeholder="0" oninput="invNewEditItem(' + vi + ',' + ii + ',\'salePrice\',parseFloat(this.value)||0)" style="width:60px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:right"></div>' +
             '<div style="border-left:1px solid var(--border);height:100%"></div>' +
-            '<input type="number" min="1" value="' + qty + '" onclick="event.stopPropagation()" oninput="invNewEditItem(' + vi + ',' + ii + ',\'qty\',+this.value)" style="width:40px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center">' +
-            '<input type="number" min="0" value="' + sold + '" onclick="event.stopPropagation()" oninput="invNewEditItem(' + vi + ',' + ii + ',\'sold\',+this.value)" style="width:40px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center">' +
+            '<div style="font-family:DM Mono,monospace;font-size:11px;color:' + (wsAvail === 0 ? '#88c98a' : 'var(--text)') + ';text-align:center" title="' + qty + ' total">' + wsAvail + '</div>' +
+            '<div style="font-family:DM Mono,monospace;font-size:11px;color:var(--muted);text-align:center">' + sold + '</div>' +
             '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--text);text-align:right">$' + totalRevenue + '</div>' +
             '<button onclick="event.stopPropagation();invNewDeleteItem(' + vi + ',' + ii + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>' +
           '</div>' +
@@ -8509,7 +8518,11 @@ function renderInvNew() {
 
       var detailPanel = '';
       if (isItemOpen) {
-        detailPanel = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px 0 4px;border-top:1px dashed var(--faint)">' +
+        detailPanel = (!hasSizes ? '<div style="display:flex;gap:12px;padding:10px 0 4px;border-top:1px dashed var(--faint)">' +
+          '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Total Qty</label>' +
+            '<input type="number" min="1" value="' + (item.qty || 1) + '" oninput="invNewEditItem(' + vi + ',' + ii + ',\'qty\',+this.value)" style="margin-top:3px;width:50px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center"></div>' +
+        '</div>' : '') +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:' + (hasSizes ? '10' : '6') + 'px 0 4px;' + (hasSizes ? 'border-top:1px dashed var(--faint)' : '') + '">' +
           '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Description</label>' +
             '<textarea class="field-input" placeholder="Item description..." oninput="invNewEditItem(' + vi + ',' + ii + ',\'description\',this.value)" style="margin-top:3px;min-height:50px;resize:vertical">' + esc(item.description || '') + '</textarea></div>' +
           '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Material</label>' +
@@ -8570,9 +8583,10 @@ function renderInvNew() {
             '<button onclick="event.stopPropagation();invNewEditItem(' + vi + ',' + ii + ',\'checkedIn\',!' + (item.checkedIn ? 'true' : 'false') + ');renderInvNew()" style="' + (item.checkedIn ? 'background:#88c98a;border:2px solid #88c98a;color:#fff' : 'background:var(--surface2);border:1px solid var(--faint);color:var(--muted)') + ';font-family:DM Mono,monospace;font-size:8px;padding:3px 5px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap">' + (item.checkedIn ? '✓ IN' : 'IN') + '</button>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:2px"><span style="color:var(--muted);font-size:11px">$</span><input value="' + (item.salePrice || '') + '" placeholder="0" onclick="event.stopPropagation()" oninput="invNewEditItem(' + vi + ',' + ii + ',\'salePrice\',parseFloat(this.value)||0)" style="width:60px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:right"></div>' +
-          (hasSizes
-            ? '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--muted);text-align:center">' + totalQty + '</div>'
-            : '<input type="number" min="1" value="' + (item.qty || 1) + '" onclick="event.stopPropagation()" oninput="invNewEditItem(' + vi + ',' + ii + ',\'qty\',+this.value)" style="width:40px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center">') +
+          (function() {
+            var itemAvail = Math.max(0, totalQty - totalSold - itemMissing - itemBroken);
+            return '<div style="font-family:DM Mono,monospace;font-size:11px;color:' + (itemAvail === 0 ? '#88c98a' : 'var(--text)') + ';text-align:center" title="' + totalQty + ' total' + (itemMissing ? ', ' + itemMissing + ' missing' : '') + (itemBroken ? ', ' + itemBroken + ' broken' : '') + '">' + itemAvail + '</div>';
+          })() +
           // Need to Pay dropdown
           (function() {
             var isPaid = unpaidPerson && unpaidPerson.indexOf('-paid') > 0;
@@ -8615,7 +8629,7 @@ function renderInvNew() {
               ? 'background:#88c98a22;border:1px solid #88c98a44;color:#88c98a'
               : 'background:#88c98a33;border:2px solid #88c98a;color:#88c98a;font-weight:700';
             if (hasSizes) {
-              return '<div style="font-family:DM Mono,monospace;font-size:10px;color:' + (allItemSold ? '#88c98a' : 'var(--muted)') + ';text-align:center">' + totalSold + '/' + totalQty + '</div>';
+              return '<div style="font-family:DM Mono,monospace;font-size:10px;color:' + (allItemSold ? '#88c98a' : 'var(--muted)') + ';text-align:center">' + totalSold + '</div>';
             }
             var noCommBtn = totalSold > 0
               ? '<button onclick="invNewToggleNoComm(' + vi + ',' + ii + ')" style="' + (totalNoComm > 0 ? 'background:#c9a2e222;border:1px solid #c9a2e2;color:#c9a2e2' : 'background:var(--surface2);border:1px solid var(--faint);color:var(--muted)') + ';font-family:DM Mono,monospace;font-size:8px;padding:2px 5px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em" title="Mark as personal purchase (no store commission)">' + (totalNoComm > 0 ? totalNoComm + ' NO COMM' : 'NO COMM') + '</button>'
@@ -8656,7 +8670,7 @@ function renderInvNew() {
             return '<div style="display:flex;align-items:center;gap:4px" onclick="event.stopPropagation()">' +
               newDot +
               sellDropdown +
-              '<span style="font-family:DM Mono,monospace;font-size:10px;color:' + (allItemSold ? '#88c98a' : 'var(--text)') + '">' + totalSold + '/' + totalQty + '</span>' +
+              '<span style="font-family:DM Mono,monospace;font-size:10px;color:' + (allItemSold ? '#88c98a' : 'var(--text)') + '">' + totalSold + '</span>' +
               soldBreakdown +
               undoDropdown +
               noCommBtn +
@@ -8917,11 +8931,11 @@ function renderInvNew() {
       if (isWholesale) {
         colHeaders = '<div style="display:grid;grid-template-columns:76px 1fr 90px 80px 2px 50px 50px 80px 28px;gap:6px;padding:6px 0;font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">' +
           '<div></div><div>Item</div><div>Category</div><div style="text-align:right">Price</div>' +
-          '<div></div><div style="text-align:center">Qty</div><div style="text-align:center">Sold</div><div style="text-align:right">Revenue</div><div></div>' +
+          '<div></div><div style="text-align:center">Avail</div><div style="text-align:center">Sold</div><div style="text-align:right">Revenue</div><div></div>' +
         '</div>';
       } else {
         colHeaders = '<div style="display:grid;grid-template-columns:76px 1fr 160px 80px 50px 50px 70px 2px 80px 2px 120px 80px 70px 70px 28px;gap:5px;padding:6px 0;font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">' +
-          '<div></div><div>Item</div><div>Status</div><div>Price</div><div>Qty</div><div>Need to Pay</div><div style="text-align:right">Value</div>' +
+          '<div></div><div>Item</div><div>Status</div><div>Price</div><div>Avail</div><div>Need to Pay</div><div style="text-align:right">Value</div>' +
           '<div></div><div style="text-align:right">Category</div>' +
           '<div></div><div>Sold</div><div style="text-align:right">Revenue</div><div style="text-align:right">Us</div><div style="text-align:right">Them</div><div></div>' +
         '</div>';
@@ -9251,11 +9265,15 @@ function buildSizeRows(vi, ii, item, sPct, dPct, vendor) {
       '<div></div>' +
       '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--text);padding-left:8px;display:flex;align-items:center;gap:6px">' +
         '<span style="background:var(--surface2);padding:2px 10px;border-radius:2px;font-weight:600">' + esc(sz.size || '') + '</span>' +
+        '<input type="number" min="0" value="' + szQty + '" oninput="invNewEditSize(' + vi + ',' + ii + ',' + si + ',\'qty\',+this.value)" style="width:30px;background:none;border:none;border-bottom:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:8px;padding:1px 2px;text-align:center;outline:none" title="Total qty for this size">' +
         (allSold ? '<span style="font-size:8px;color:#88c98a;text-transform:uppercase;letter-spacing:0.06em">sold out</span>' : '') +
       '</div>' +
       '<div></div>' +
       '<div></div>' +
-      '<input type="number" min="0" value="' + szQty + '" oninput="invNewEditSize(' + vi + ',' + ii + ',' + si + ',\'qty\',+this.value)" style="width:40px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:3px;border-radius:3px;text-align:center">' +
+      (function() {
+        var szAvail = Math.max(0, szQty - szSold);
+        return '<div style="font-family:DM Mono,monospace;font-size:10px;color:' + (szAvail === 0 && szQty > 0 ? '#88c98a' : 'var(--text)') + ';text-align:center" title="' + szQty + ' total">' + szAvail + '</div>';
+      })() +
       // Need to Pay dropdown per size
       '<div style="display:flex;flex-direction:column;align-items:center">' +
         '<select onchange="invNewSetSizeUnpaid(' + vi + ',' + ii + ',' + si + ',this.value);renderInvNew()" style="' + szSelectStyle + ';font-family:DM Mono,monospace;font-size:7px;padding:2px 3px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;width:100%">' +
@@ -9309,7 +9327,7 @@ function buildSizeRows(vi, ii, item, sPct, dPct, vendor) {
         return '<div style="display:flex;align-items:center;gap:4px">' +
           szNewDot +
           szSellDropdown +
-          '<span style="font-family:DM Mono,monospace;font-size:10px;color:' + (allSold ? '#88c98a' : 'var(--text)') + '">' + szSold + '/' + szQty + '</span>' +
+          '<span style="font-family:DM Mono,monospace;font-size:10px;color:' + (allSold ? '#88c98a' : 'var(--text)') + '">' + szSold + '</span>' +
           szBreakdown +
           szUndoDropdown +
         '</div>';
@@ -10988,7 +11006,7 @@ function renderWebInventory() {
 
   // Apply category filter
   // Sort allItems by completion before filtering
-  var imgOrder = { 'uploaded': 1, 'ready': 2, 'taken': 3, 'none': 4 };
+  var imgOrder = { 'uploaded': 1, 'ready': 2, 'taken': 3, 're-edit': 3, 'none': 4 };
   var webOrder = { 'live': 1, 'ready': 2, 'not-ready': 3 };
   allItems.sort(function(a, b) {
     var dCmp = (a.designer || '').toLowerCase().localeCompare((b.designer || '').toLowerCase());
@@ -11111,7 +11129,7 @@ function renderWebInventory() {
       var wsColors = { 'not-ready': '#e07070', 'ready': '#e2c97e', 'live': '#88c98a' };
       var wsColor = wsColors[ws] || '#e07070';
       var imgSt = a.webImageStatus || 'none';
-      var imgColors = { 'none': '#e07070', 'taken': '#e2c97e', 'ready': '#e2c97e', 'uploaded': '#88c98a' };
+      var imgColors = { 'none': '#e07070', 'taken': '#e2c97e', 'ready': '#e2c97e', 'uploaded': '#88c98a', 're-edit': '#d946ef' };
       var imgColor = imgColors[imgSt] || '#e07070';
       html += '<div style="display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap">';
       html += '<select onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webStatus\',this.value);setTimeout(renderWebInventory,50)" style="background:' + wsColor + '22;border:2px solid ' + wsColor + ';color:' + wsColor + ';font-family:DM Mono,monospace;font-size:8px;padding:3px 5px;border-radius:3px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;cursor:pointer">' +
@@ -11123,6 +11141,7 @@ function renderWebInventory() {
         '<option value="none"' + (imgSt === 'none' ? ' selected' : '') + '>No Images</option>' +
         '<option value="taken"' + (imgSt === 'taken' ? ' selected' : '') + '>Taken</option>' +
         '<option value="ready"' + (imgSt === 'ready' ? ' selected' : '') + '>Ready</option>' +
+        '<option value="re-edit"' + (imgSt === 're-edit' ? ' selected' : '') + '>Re-Edit</option>' +
         '<option value="uploaded"' + (imgSt === 'uploaded' ? ' selected' : '') + '>Uploaded</option>' +
       '</select>';
       html += '</div>';
@@ -11180,12 +11199,12 @@ function renderWebInventory() {
         var designerValue = 0; designerItems.forEach(function(x) { designerValue += x.price * x.qty; });
         // Summarize web + image status across all items (excludes webExclude items since they're filtered out)
         var webReady = 0, webLive = 0, webNotReady = 0;
-        var imgNone = 0, imgTaken = 0, imgReady = 0, imgUploaded = 0;
+        var imgNone = 0, imgTaken = 0, imgReady = 0, imgUploaded = 0, imgReEdit = 0;
         designerItems.forEach(function(di) {
           var ws = di.webStatus || 'not-ready';
           if (ws === 'live') webLive++; else if (ws === 'ready') webReady++; else webNotReady++;
           var is = di.webImageStatus || 'none';
-          if (is === 'uploaded') imgUploaded++; else if (is === 'ready') imgReady++; else if (is === 'taken') imgTaken++; else imgNone++;
+          if (is === 'uploaded') imgUploaded++; else if (is === 'ready') imgReady++; else if (is === 'taken') imgTaken++; else if (is === 're-edit') imgReEdit++; else imgNone++;
         });
         var diTotal = designerItems.length;
         var infoBadge = '', imgBadge = '';
@@ -11206,10 +11225,11 @@ function renderWebInventory() {
         else if (imgReady + imgUploaded === diTotal) imgBadge = '<span onclick="event.stopPropagation();webBulkImageStatus(\'' + imgViList + '\',\'uploaded\')" style="' + imgBadgeStyle + ';background:#e2c97e22;color:#e2c97e;border:1px solid #e2c97e" title="Click to mark all uploaded">IMG READY</span>';
         else if (imgTaken + imgReady + imgUploaded === diTotal) imgBadge = '<span onclick="event.stopPropagation();webBulkImageStatus(\'' + imgViList + '\',\'ready\')" style="' + imgBadgeStyle + ';background:#e2c97e22;color:#e2c97e;border:1px solid #e2c97e" title="Click to mark all ready">IMG TAKEN</span>';
         else {
-          var imgLabel = 'IMG ' + (imgTaken + imgReady + imgUploaded) + '/' + diTotal;
+          var imgLabel = 'IMG ' + (imgTaken + imgReady + imgUploaded + imgReEdit) + '/' + diTotal;
           if (imgUploaded > 0) imgLabel += ' (' + imgUploaded + ' uploaded)';
-          var imgPartial = (imgTaken + imgReady + imgUploaded) > 0;
-          var imgPartialColor = imgPartial ? '#e2c97e' : '#e07070';
+          if (imgReEdit > 0) imgLabel += ' (' + imgReEdit + ' re-edit)';
+          var imgPartial = (imgTaken + imgReady + imgUploaded + imgReEdit) > 0;
+          var imgPartialColor = imgReEdit > 0 ? '#d946ef' : (imgPartial ? '#e2c97e' : '#e07070');
           imgBadge = '<span onclick="event.stopPropagation();webBulkImageStatus(\'' + imgViList + '\',\'taken\')" style="' + imgBadgeStyle + ';background:' + imgPartialColor + '22;color:' + imgPartialColor + ';border:1px solid ' + imgPartialColor + '" title="Click to mark all taken">' + imgLabel + '</span>';
         }
 
@@ -11263,11 +11283,12 @@ function renderWebInventory() {
       // Image status
       html += (function() {
         var is2 = a.webImageStatus || 'none';
-        var ic2 = { 'none': '#e07070', 'taken': '#e2c97e', 'ready': '#e2c97e', 'uploaded': '#88c98a' };
+        var ic2 = { 'none': '#e07070', 'taken': '#e2c97e', 'ready': '#e2c97e', 'uploaded': '#88c98a', 're-edit': '#d946ef' };
         return '<div><select onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webImageStatus\',this.value);setTimeout(renderWebInventory,50)" style="background:' + (ic2[is2]||'#e07070') + '22;border:2px solid ' + (ic2[is2]||'#e07070') + ';color:' + (ic2[is2]||'#e07070') + ';font-family:DM Mono,monospace;font-size:8px;padding:2px 4px;border-radius:3px;font-weight:700;text-transform:uppercase;cursor:pointer;width:100%">' +
           '<option value="none"' + (is2==='none'?' selected':'') + '>No Imgs</option>' +
           '<option value="taken"' + (is2==='taken'?' selected':'') + '>Taken</option>' +
           '<option value="ready"' + (is2==='ready'?' selected':'') + '>Ready</option>' +
+          '<option value="re-edit"' + (is2==='re-edit'?' selected':'') + '>Re-Edit</option>' +
           '<option value="uploaded"' + (is2==='uploaded'?' selected':'') + '>Uploaded</option></select></div>';
       })();
       // Value

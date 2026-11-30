@@ -309,8 +309,8 @@ function _mergeInvItem(localItem, remoteItem) {
   if (!winner.photo && loser.photo) winner.photo = loser.photo;
   // Preserve onFloor from either side
   if (loser.onFloor && !winner.onFloor) winner.onFloor = loser.onFloor;
-  // Preserve web fields — keep non-empty value from either side
-  ['webCare','webDescription','webMaterials','webSizeDetails','webNotes','webStatus','webImageStatus','webPhotoDone','unpaidBy','keepingForSale','soldDates','soldDate','_nameUpdated'].forEach(function(f) {
+  // Preserve web fields and item detail fields — keep non-empty value from either side
+  ['webCare','webDescription','webMaterials','webSizeDetails','webNotes','webStatus','webImageStatus','webPhotoDone','unpaidBy','keepingForSale','soldDates','soldDate','_nameUpdated','dimensions','description','material','care','packaging','notes','category'].forEach(function(f) {
     if (loser[f] && !winner[f]) winner[f] = loser[f];
   });
   return winner;
