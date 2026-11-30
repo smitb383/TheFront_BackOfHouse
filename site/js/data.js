@@ -682,7 +682,7 @@ window.addEventListener('beforeunload', function() {
     setTimeout(function() {
       try {
         var inv = JSON.parse(localStorage.getItem('popup_inv_new_v1'));
-        if (inv && inv.vendors && !inv._evNeckFix) {
+        if (inv && inv.vendors) {
           var evV = inv.vendors.find(function(v) { return (v.name||'').toLowerCase().indexOf('eventyr') >= 0; });
           if (evV) {
             var changed = false;
@@ -692,12 +692,18 @@ window.addEventListener('beforeunload', function() {
                 var sold = (item.sold||0) + (item.cherrySold||0) + (item.onlineSold||0);
                 var missing = item.missing ? (typeof item.missing === 'number' ? item.missing : 1) : 0;
                 var broken = item.broken ? (typeof item.broken === 'number' ? item.broken : 1) : 0;
-                item.qty = sold + missing + broken;
-                changed = true;
+                var target = sold + missing + broken;
+                if ((item.qty||1) !== target) {
+                  item.qty = target;
+                  changed = true;
+                }
               }
             });
-            inv._evNeckFix = true;
-            if (changed) localStorage.setItem('popup_inv_new_v1', JSON.stringify(inv));
+            if (changed) {
+              localStorage.setItem('popup_inv_new_v1', JSON.stringify(inv));
+              if (typeof renderWebInventory === 'function') renderWebInventory();
+              if (typeof renderInvNew === 'function') renderInvNew();
+            }
           }
         }
       } catch(e) {}
