@@ -8483,8 +8483,8 @@ function renderInvNew() {
             '</select>' +
             '<div style="display:flex;align-items:center;gap:2px" onclick="event.stopPropagation()"><span style="color:var(--muted);font-size:10px">$</span><input type="number" value="' + (price || '') + '" placeholder="0" oninput="invNewEditItem(' + vi + ',' + ii + ',\'salePrice\',parseFloat(this.value)||0)" style="width:60px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:right"></div>' +
             '<div style="border-left:1px solid var(--border);height:100%"></div>' +
-            '<div style="font-family:DM Mono,monospace;font-size:11px;color:' + (wsAvail === 0 ? '#88c98a' : 'var(--text)') + ';text-align:center" title="' + qty + ' total">' + wsAvail + '</div>' +
-            '<div style="font-family:DM Mono,monospace;font-size:11px;color:var(--muted);text-align:center">' + sold + '</div>' +
+            '<input type="number" min="0" value="' + wsAvail + '" onclick="event.stopPropagation()" oninput="invNewSetAvail(' + vi + ',' + ii + ',+this.value)" style="width:40px;background:' + (wsAvail === 0 ? '#88c98a11' : 'var(--surface2)') + ';border:1px solid ' + (wsAvail === 0 ? '#88c98a44' : 'var(--faint)') + ';color:' + (wsAvail === 0 ? '#88c98a' : 'var(--text)') + ';font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center">' +
+            '<input type="number" min="0" value="' + sold + '" onclick="event.stopPropagation()" oninput="invNewEditItem(' + vi + ',' + ii + ',\'sold\',+this.value)" style="width:40px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center">' +
             '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--text);text-align:right">$' + totalRevenue + '</div>' +
             '<button onclick="event.stopPropagation();invNewDeleteItem(' + vi + ',' + ii + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>' +
           '</div>' +
@@ -8585,7 +8585,10 @@ function renderInvNew() {
           '<div style="display:flex;align-items:center;gap:2px"><span style="color:var(--muted);font-size:11px">$</span><input value="' + (item.salePrice || '') + '" placeholder="0" onclick="event.stopPropagation()" oninput="invNewEditItem(' + vi + ',' + ii + ',\'salePrice\',parseFloat(this.value)||0)" style="width:60px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:right"></div>' +
           (function() {
             var itemAvail = Math.max(0, totalQty - totalSold - itemMissing - itemBroken);
-            return '<div style="font-family:DM Mono,monospace;font-size:11px;color:' + (itemAvail === 0 ? '#88c98a' : 'var(--text)') + ';text-align:center" title="' + totalQty + ' total' + (itemMissing ? ', ' + itemMissing + ' missing' : '') + (itemBroken ? ', ' + itemBroken + ' broken' : '') + '">' + itemAvail + '</div>';
+            if (hasSizes) {
+              return '<div style="font-family:DM Mono,monospace;font-size:11px;color:' + (itemAvail === 0 ? '#88c98a' : 'var(--text)') + ';text-align:center" title="' + totalQty + ' total">' + itemAvail + '</div>';
+            }
+            return '<input type="number" min="0" value="' + itemAvail + '" onclick="event.stopPropagation()" oninput="invNewSetAvail(' + vi + ',' + ii + ',+this.value)" style="width:40px;background:' + (itemAvail === 0 ? '#88c98a11' : 'var(--surface2)') + ';border:1px solid ' + (itemAvail === 0 ? '#88c98a44' : 'var(--faint)') + ';color:' + (itemAvail === 0 ? '#88c98a' : 'var(--text)') + ';font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center">';
           })() +
           // Need to Pay dropdown
           (function() {
@@ -9503,6 +9506,19 @@ function invNewAddItem(vi) {
     alert('Warning: Item may not have saved. Your browser storage might be full. Try clearing old data or using a different browser.');
   }
   renderInvNew();
+}
+
+function invNewSetAvail(vi, ii, newAvail) {
+  var data = getInvNew();
+  if (!data || !data.vendors[vi] || !data.vendors[vi].items[ii]) return;
+  var item = data.vendors[vi].items[ii];
+  var sold = (item.sold || 0) + (item.cherrySold || 0) + (item.onlineSold || 0);
+  var missing = item.missing ? (typeof item.missing === 'number' ? item.missing : 1) : 0;
+  var broken = item.broken ? (typeof item.broken === 'number' ? item.broken : 1) : 0;
+  var newQty = Math.max(sold + missing + broken, newAvail + sold + missing + broken);
+  item.qty = newQty;
+  data.vendors[vi]._modified = new Date().toISOString();
+  saveInvNew(data);
 }
 
 var _invNewRenderTimer = null;

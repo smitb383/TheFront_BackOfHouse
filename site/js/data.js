@@ -678,6 +678,30 @@ window.addEventListener('beforeunload', function() {
         }
       } catch(e) {}
     }, 3000);
+    // Fix: Eventyr Princess Lock Necklace + Angel Blade Necklace — set qty = sold (avail 0)
+    setTimeout(function() {
+      try {
+        var inv = JSON.parse(localStorage.getItem('popup_inv_new_v1'));
+        if (inv && inv.vendors && !inv._evNeckFix) {
+          var evV = inv.vendors.find(function(v) { return (v.name||'').toLowerCase().indexOf('eventyr') >= 0; });
+          if (evV) {
+            var changed = false;
+            evV.items.forEach(function(item) {
+              var n = (item.name||'').toLowerCase();
+              if (n.indexOf('princess lock') >= 0 || n.indexOf('angel blade') >= 0) {
+                var sold = (item.sold||0) + (item.cherrySold||0) + (item.onlineSold||0);
+                var missing = item.missing ? (typeof item.missing === 'number' ? item.missing : 1) : 0;
+                var broken = item.broken ? (typeof item.broken === 'number' ? item.broken : 1) : 0;
+                item.qty = sold + missing + broken;
+                changed = true;
+              }
+            });
+            inv._evNeckFix = true;
+            if (changed) localStorage.setItem('popup_inv_new_v1', JSON.stringify(inv));
+          }
+        }
+      } catch(e) {}
+    }, 3500);
     // Seed initial vendor to-do items if empty
     setTimeout(function() {
       try {
