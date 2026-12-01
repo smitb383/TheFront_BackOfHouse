@@ -1,4 +1,4 @@
-
+// The Front NYC — Back of House v2026.12.01
 // ── Image lightbox ──────────────────────────────────────────────
 function openLightbox(src) {
   if (!src) return;
