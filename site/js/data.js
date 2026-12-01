@@ -101,16 +101,44 @@ function _pullAllData() {
         val = _stripBase64Photos(row.key, val);
       }
 
-      // Supabase is the source of truth. For inventory, merge sold counts
-      // to preserve any marks made locally before this pull completes.
+      // Supabase is the source of truth on initial pull.
+      // Only merge sold counts upward (never lose a sold mark), but
+      // always prefer remote for everything else (web statuses, descriptions, etc.)
       if (row.key === 'popup_inv_new_v1') {
         var localStr = _origGetItem.call(localStorage, row.key);
         if (localStr) {
           try {
             var localData = JSON.parse(localStr);
             var remoteData = typeof val === 'string' ? JSON.parse(val) : val;
-            var merged = _mergeInvNew(localData, remoteData);
-            val = merged;
+            // Start with remote as base, only pull sold counts up from local
+            if (remoteData && remoteData.vendors && localData && localData.vendors) {
+              var localMap = {};
+              localData.vendors.forEach(function(lv) { localMap[lv.vendorId] = lv; });
+              remoteData.vendors.forEach(function(rv) {
+                var lv = localMap[rv.vendorId];
+                if (!lv) return;
+                (rv.items || []).forEach(function(rItem) {
+                  if (!rItem || !rItem.id) return;
+                  var lItem = (lv.items || []).find(function(li) { return li && li.id === rItem.id; });
+                  if (!lItem) return;
+                  // Pull sold counts up (never down) from local
+                  ['sold', 'cherrySold', 'onlineSold'].forEach(function(f) {
+                    if ((lItem[f] || 0) > (rItem[f] || 0)) rItem[f] = lItem[f];
+                  });
+                  // Same for sized items
+                  if (rItem.sizes && lItem.sizes) {
+                    rItem.sizes.forEach(function(rSz, si) {
+                      var lSz = lItem.sizes[si];
+                      if (!lSz) return;
+                      ['sold', 'cherrySold', 'onlineSold'].forEach(function(f) {
+                        if ((lSz[f] || 0) > (rSz[f] || 0)) rSz[f] = lSz[f];
+                      });
+                    });
+                  }
+                });
+              });
+            }
+            val = remoteData;
           } catch(e) { /* use remote as-is */ }
         }
       }
