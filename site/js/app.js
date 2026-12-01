@@ -2213,7 +2213,7 @@ function showTab(project, tab, btn) {
 
 // Auto-rerender vendors when realtime updates come in from the other founder
 window.addEventListener('kv-updated', function(e) {
-  if (!e.detail || e.detail.source !== 'realtime') return;
+  if (!e.detail || (e.detail.source !== 'realtime' && e.detail.source !== 'pull')) return;
   var key = e.detail.key;
   if (key === 'popup_vendors_v1') {
     var list = document.getElementById('popup-vendor-list');
