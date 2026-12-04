@@ -510,12 +510,17 @@ function _mergeInvNew(local, remote) {
       return;
     }
 
-    // Otherwise remote wins — but pull sold counts up from local (never lose a sale)
+    // Otherwise remote wins — but merge in sold counts and web fields from local
     var winner = JSON.parse(JSON.stringify(rv));
+    // Merge vendor-level web fields (keep non-empty from either side)
+    ['webDesignerInfo','webStatus','webImageStatus'].forEach(function(f) {
+      if (lv[f] && !winner[f]) winner[f] = lv[f];
+    });
     (winner.items || []).forEach(function(rItem) {
       if (!rItem || !rItem.id) return;
       var lItem = (lv.items || []).find(function(li) { return li && li.id === rItem.id; });
       if (!lItem) return;
+      // Pull sold counts up (never lose a sale)
       ['sold', 'cherrySold', 'onlineSold'].forEach(function(f) {
         if ((lItem[f] || 0) > (rItem[f] || 0)) rItem[f] = lItem[f];
       });
@@ -527,6 +532,15 @@ function _mergeInvNew(local, remote) {
             if ((lSz[f] || 0) > (rSz[f] || 0)) rSz[f] = lSz[f];
           });
         });
+      }
+      // Merge web/detail fields: keep non-empty from either side
+      ['webCare','webDescription','webMaterials','webSizeDetails','webNotes','webStatus','webImageStatus','webPhotoDone','webName','dimensions','description','material','care','packaging','notes','category','onFloor','photo'].forEach(function(f) {
+        if (lItem[f] && !rItem[f]) rItem[f] = lItem[f];
+      });
+      // For name, use the more recently updated one
+      if (lItem._nameUpdated && (!rItem._nameUpdated || lItem._nameUpdated > rItem._nameUpdated)) {
+        rItem.name = lItem.name;
+        rItem._nameUpdated = lItem._nameUpdated;
       }
     });
     merged.push(winner);
