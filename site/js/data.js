@@ -164,6 +164,8 @@ var _origGetItem = localStorage.getItem;
 // Debounce writes to Supabase (batch rapid edits)
 var _writeQueue = {};
 var _writeTimer = null;
+var _flushInProgress = false;
+var _flushAgain = false;
 
 // Track which vendorIds were modified locally so we can do surgical merges
 var _modifiedVendorIds = {};
@@ -171,8 +173,15 @@ var _modifiedVendorIds = {};
 var _fieldEdits = {};
 
 function _flushWrites() {
+  // Serialize: if a flush is already in progress, mark for retry after it completes
+  if (_flushInProgress) {
+    _flushAgain = true;
+    return;
+  }
+  _flushInProgress = true;
+
   var sb = _initSB();
-  if (!sb) return;
+  if (!sb) { _flushInProgress = false; return; }
 
   var rows = [];
   Object.keys(_writeQueue).forEach(function(key) {
@@ -281,6 +290,7 @@ function _flushWrites() {
         document.body.appendChild(warn);
       }
       // Auto-retry in 5s
+      _flushInProgress = false;
       setTimeout(_flushWrites, 5000);
       return;
     }
@@ -302,6 +312,17 @@ function _flushWrites() {
       sb.from('kv_store').upsert(snapRows, { onConflict: 'key' }).then(function(sres) {
         if (sres.error) console.warn('[data] Snapshot write failed:', sres.error.message);
       });
+    }
+    _flushInProgress = false;
+    if (_flushAgain) {
+      _flushAgain = false;
+      setTimeout(_flushWrites, 100);
+    }
+  }).catch(function() {
+    _flushInProgress = false;
+    if (_flushAgain) {
+      _flushAgain = false;
+      setTimeout(_flushWrites, 1000);
     }
   });
 }
@@ -399,7 +420,7 @@ localStorage.setItem = function(key, value) {
   // Queue write to Supabase (send cleaned value)
   _writeQueue[key] = cleanValue;
   if (_writeTimer) clearTimeout(_writeTimer);
-  _writeTimer = setTimeout(_flushWrites, 300); // reduced from 500ms for faster sync
+  _writeTimer = setTimeout(_flushWrites, 1000); // batch rapid edits together
 };
 
 // ── Merge logic for array-based keys (vendors, etc.) ──
