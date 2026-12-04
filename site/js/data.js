@@ -354,9 +354,12 @@ function _mergeInvNew(local, remote) {
   var localMap = {};
   local.vendors.forEach(function(v) { localMap[v.vendorId] = v; });
 
-  // Merge: for each vendor, the one with the newer _modified timestamp wins entirely
+  // Remote (Supabase) is the source of truth.
+  // Only keep local vendor data if it was edited in the last few seconds
+  // (tracked by _localEditedIds). Otherwise, remote wins.
   var merged = [];
   var allVids = {};
+  var localEdits = _localEditedIds['popup_inv_new_v1'] || {};
 
   // Start with all remote vendors
   remote.vendors.forEach(function(rv) {
@@ -364,45 +367,37 @@ function _mergeInvNew(local, remote) {
     var lv = localMap[rv.vendorId];
     if (!lv) { merged.push(JSON.parse(JSON.stringify(rv))); return; }
 
-    var rMod = rv._modified || '';
-    var lMod = lv._modified || '';
-
-    if (lMod > rMod) {
-      // Local is newer — use local vendor entirely
+    // If this vendor was just edited locally (within 5s), keep local to avoid overwriting in-flight changes
+    if (localEdits[rv.vendorId]) {
       merged.push(JSON.parse(JSON.stringify(lv)));
-    } else if (rMod > lMod) {
-      // Remote is newer — use remote vendor entirely
-      merged.push(JSON.parse(JSON.stringify(rv)));
-    } else {
-      // Same timestamp or both empty — fall back to item-level merge
-      var winner = JSON.parse(JSON.stringify(rv));
-      var remoteItems = rv.items || [];
-      var localItems = lv.items || [];
-      var remoteItemMap = {};
-      remoteItems.forEach(function(item) { if (item && item.id) remoteItemMap[item.id] = item; });
-      var localItemMap = {};
-      localItems.forEach(function(item) { if (item && item.id) localItemMap[item.id] = item; });
-      var mergedItems = remoteItems.map(function(item) {
-        if (item && item.id && localItemMap[item.id]) {
-          return _mergeInvItem(localItemMap[item.id], item);
-        }
-        return item;
-      });
-      // Preserve non-empty vendor-level fields from local
-      ['returnPlan','shippingStatus','paymentStatus','salesLogDone','payPlatform','payDetails','previouslyPaid','lastSettled','reportNote','webDesignerInfo','brokenNotPaidByStore'].forEach(function(f) {
-        if (lv[f] && !winner[f]) winner[f] = lv[f];
-      });
-      if (lv.deductions && lv.deductions.length > (winner.deductions || []).length) winner.deductions = lv.deductions;
-      if (lv.extraPayments && lv.extraPayments.length > (winner.extraPayments || []).length) winner.extraPayments = lv.extraPayments;
-      winner.items = mergedItems;
-      merged.push(winner);
+      return;
     }
+
+    // Otherwise remote wins — but pull sold counts up from local (never lose a sale)
+    var winner = JSON.parse(JSON.stringify(rv));
+    (winner.items || []).forEach(function(rItem) {
+      if (!rItem || !rItem.id) return;
+      var lItem = (lv.items || []).find(function(li) { return li && li.id === rItem.id; });
+      if (!lItem) return;
+      ['sold', 'cherrySold', 'onlineSold'].forEach(function(f) {
+        if ((lItem[f] || 0) > (rItem[f] || 0)) rItem[f] = lItem[f];
+      });
+      if (rItem.sizes && lItem.sizes) {
+        rItem.sizes.forEach(function(rSz, si) {
+          var lSz = lItem.sizes[si];
+          if (!lSz) return;
+          ['sold', 'cherrySold', 'onlineSold'].forEach(function(f) {
+            if ((lSz[f] || 0) > (rSz[f] || 0)) rSz[f] = lSz[f];
+          });
+        });
+      }
+    });
+    merged.push(winner);
   });
 
-  // Add local-only vendors if recently edited
-  var localEdits = _localEditedIds['popup_inv_new_v1'] || {};
+  // Add local-only vendors (new vendors not yet in remote)
   local.vendors.forEach(function(lv) {
-    if (!allVids[lv.vendorId] && localEdits[lv.vendorId]) {
+    if (!allVids[lv.vendorId]) {
       merged.push(lv);
     }
   });
