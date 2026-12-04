@@ -193,7 +193,7 @@ function _flushWrites() {
   });
   _writeQueue = {};
 
-  if (rows.length === 0) return;
+  if (rows.length === 0) { _flushInProgress = false; return; }
 
   // For inventory key: read-merge-write to avoid clobbering the other founder's edits
   var invRow = rows.find(function(r) { return r.key === 'popup_inv_new_v1'; });
