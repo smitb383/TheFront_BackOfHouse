@@ -595,7 +595,34 @@ function _startRealtime() {
           val = _stripBase64Photos(key, val);
         }
 
-        // For mergeable keys, merge to preserve local-only additions, but remote wins for edits
+        // For inventory: accept remote, but re-apply any pending local field edits on top
+        if (key === 'popup_inv_new_v1') {
+          var remoteInv = typeof val === 'string' ? JSON.parse(val) : val;
+          if (remoteInv && remoteInv.vendors && Object.keys(_fieldEdits).length > 0) {
+            // Re-apply our pending field edits on top of the remote data
+            remoteInv.vendors.forEach(function(rv) {
+              var vid = String(rv.vendorId);
+              var vedits = _fieldEdits[vid];
+              if (!vedits) return;
+              if (vedits._vendor) {
+                Object.keys(vedits._vendor).forEach(function(f) { rv[f] = vedits._vendor[f]; });
+              }
+              Object.keys(vedits).forEach(function(iid) {
+                if (iid === '_vendor') return;
+                var rItem = (rv.items || []).find(function(ri) { return ri && ri.id === iid; });
+                if (rItem) {
+                  Object.keys(vedits[iid]).forEach(function(f) { rItem[f] = vedits[iid][f]; });
+                }
+              });
+            });
+            console.log('[realtime] Applied pending field edits on top of remote inventory');
+          }
+          _safeSetItem(key, JSON.stringify(remoteInv));
+          console.log('[realtime] Updated inventory from remote');
+          window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: key, source: 'realtime' } }));
+          return;
+        }
+        // For other mergeable keys, merge to preserve local-only additions
         if (MERGEABLE_KEYS.indexOf(key) >= 0) {
           var localStr = _origGetItem.call(localStorage, key);
           if (localStr) {
@@ -603,7 +630,6 @@ function _startRealtime() {
             var merged = _mergeKey(key, JSON.stringify(localClean), val);
             var mergedStr = JSON.stringify(merged);
             _safeSetItem(key, mergedStr);
-            // Do NOT push back to Supabase — accept remote as truth to avoid sync loops
             console.log('[realtime] Merged:', key);
             window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: key, source: 'realtime' } }));
             return;
