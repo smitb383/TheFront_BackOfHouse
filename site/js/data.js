@@ -369,31 +369,8 @@ localStorage.setItem = function(key, value) {
     } catch(e) { /* use original */ }
   }
 
-  // Write to real localStorage with quota safety
-  _safeSetItem(key, cleanValue);
-
-  // Skip local-only keys
-  if (LOCAL_ONLY_KEYS.indexOf(key) >= 0) return;
-  if (key.charAt(0) === '_') return; // internal keys
-
-  // Block inventory writes to Supabase until initial pull is done (max 10s).
-  // This prevents stale localStorage from overwriting fresh server data
-  // when the app renders before the Supabase pull completes.
-  if (key === 'popup_inv_new_v1' && !window._sbPullDone) {
-    // Safety: unblock after 10 seconds even if pull hasn't completed
-    if (!window._sbPullTimeout) {
-      window._sbPullTimeout = setTimeout(function() {
-        if (!window._sbPullDone) {
-          console.warn('[data] Pull timed out after 10s — unblocking writes');
-          window._sbPullDone = true;
-        }
-      }, 10000);
-    }
-    console.log('[data] Blocked early inventory write to Supabase (pull not done yet)');
-    return;
-  }
-
-  // Track which inventory vendors were modified for surgical merge-write
+  // Track which inventory vendors were modified BEFORE writing to localStorage
+  // (must compare against previous localStorage value before overwriting it)
   if (key === 'popup_inv_new_v1') {
     try {
       var prev = _origGetItem.call(localStorage, key);
@@ -410,11 +387,31 @@ localStorage.setItem = function(key, value) {
           });
         }
       } else {
-        // No previous — mark all as modified
         var newInv2 = JSON.parse(cleanValue);
         if (newInv2.vendors) newInv2.vendors.forEach(function(v) { _modifiedVendorIds[String(v.vendorId)] = true; });
       }
     } catch(e) {}
+  }
+
+  // Write to real localStorage with quota safety
+  _safeSetItem(key, cleanValue);
+
+  // Skip local-only keys
+  if (LOCAL_ONLY_KEYS.indexOf(key) >= 0) return;
+  if (key.charAt(0) === '_') return; // internal keys
+
+  // Block inventory writes to Supabase until initial pull is done (max 10s).
+  if (key === 'popup_inv_new_v1' && !window._sbPullDone) {
+    if (!window._sbPullTimeout) {
+      window._sbPullTimeout = setTimeout(function() {
+        if (!window._sbPullDone) {
+          console.warn('[data] Pull timed out after 10s — unblocking writes');
+          window._sbPullDone = true;
+        }
+      }, 10000);
+    }
+    console.log('[data] Blocked early inventory write to Supabase (pull not done yet)');
+    return;
   }
 
   // Queue write to Supabase (send cleaned value)
