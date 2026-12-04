@@ -165,6 +165,9 @@ var _origGetItem = localStorage.getItem;
 var _writeQueue = {};
 var _writeTimer = null;
 
+// Track which vendorIds were modified locally so we can do surgical merges
+var _modifiedVendorIds = {};
+
 function _flushWrites() {
   var sb = _initSB();
   if (!sb) return;
@@ -181,8 +184,61 @@ function _flushWrites() {
 
   if (rows.length === 0) return;
 
+  // For inventory key: read-merge-write to avoid clobbering the other founder's edits
+  var invRow = rows.find(function(r) { return r.key === 'popup_inv_new_v1'; });
+  var otherRows = rows.filter(function(r) { return r.key !== 'popup_inv_new_v1'; });
+
+  var invPromise = Promise.resolve();
+  if (invRow && invRow.value && invRow.value.vendors) {
+    var modVids = Object.keys(_modifiedVendorIds);
+    _modifiedVendorIds = {};
+    if (modVids.length > 0) {
+      // Read current from Supabase, merge only our changed vendors, write back
+      invPromise = sb.from('kv_store').select('value').eq('key', 'popup_inv_new_v1').single().then(function(readRes) {
+        if (readRes.error || !readRes.data) {
+          // Can't read — fall back to full write
+          return sb.from('kv_store').upsert([invRow], { onConflict: 'key' });
+        }
+        var remote = readRes.data.value;
+        if (!remote || !remote.vendors) {
+          return sb.from('kv_store').upsert([invRow], { onConflict: 'key' });
+        }
+        // Build map of our changed vendors
+        var localMap = {};
+        invRow.value.vendors.forEach(function(v) { localMap[v.vendorId] = v; });
+        // Replace only modified vendors in the remote data
+        remote.vendors = remote.vendors.map(function(rv) {
+          if (modVids.indexOf(String(rv.vendorId)) >= 0 && localMap[rv.vendorId]) {
+            return localMap[rv.vendorId];
+          }
+          return rv;
+        });
+        // Add any new vendors that only exist locally
+        invRow.value.vendors.forEach(function(lv) {
+          if (!remote.vendors.some(function(rv) { return rv.vendorId === lv.vendorId; })) {
+            remote.vendors.push(lv);
+          }
+        });
+        console.log('[data] Merge-writing ' + modVids.length + ' changed vendors to Supabase');
+        return sb.from('kv_store').upsert([{ key: 'popup_inv_new_v1', value: remote }], { onConflict: 'key' });
+      });
+    } else {
+      // No specific vendors tracked — full write (fallback)
+      invPromise = sb.from('kv_store').upsert([invRow], { onConflict: 'key' });
+    }
+  }
+
+  // Write non-inventory keys normally
+  var otherPromise = otherRows.length > 0
+    ? sb.from('kv_store').upsert(otherRows, { onConflict: 'key' })
+    : Promise.resolve({ error: null });
+
   console.log('[data] Flushing ' + rows.length + ' keys to Supabase:', rows.map(function(r){ return r.key; }));
-  sb.from('kv_store').upsert(rows, { onConflict: 'key' }).then(function(res) {
+  Promise.all([invPromise, otherPromise]).then(function(results) {
+    // Check for errors in either promise
+    var err = null;
+    results.forEach(function(r) { if (r && r.error) err = r.error; });
+    var res = { error: err };
     if (res.error) {
       console.error('[data] Sync error:', res.error.message, res.error);
       // Re-queue failed writes for retry
@@ -287,6 +343,30 @@ localStorage.setItem = function(key, value) {
     }
     console.log('[data] Blocked early inventory write to Supabase (pull not done yet)');
     return;
+  }
+
+  // Track which inventory vendors were modified for surgical merge-write
+  if (key === 'popup_inv_new_v1') {
+    try {
+      var prev = _origGetItem.call(localStorage, key);
+      if (prev) {
+        var prevInv = JSON.parse(prev);
+        var newInv = JSON.parse(cleanValue);
+        if (prevInv.vendors && newInv.vendors) {
+          var prevVMap = {};
+          prevInv.vendors.forEach(function(v) { prevVMap[v.vendorId] = JSON.stringify(v); });
+          newInv.vendors.forEach(function(v) {
+            if (!prevVMap[v.vendorId] || prevVMap[v.vendorId] !== JSON.stringify(v)) {
+              _modifiedVendorIds[String(v.vendorId)] = true;
+            }
+          });
+        }
+      } else {
+        // No previous — mark all as modified
+        var newInv2 = JSON.parse(cleanValue);
+        if (newInv2.vendors) newInv2.vendors.forEach(function(v) { _modifiedVendorIds[String(v.vendorId)] = true; });
+      }
+    } catch(e) {}
   }
 
   // Queue write to Supabase (send cleaned value)
