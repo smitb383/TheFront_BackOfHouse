@@ -86,7 +86,7 @@ function _pullAllData() {
   var sb = _initSB();
   if (!sb) { console.warn('[data] No Supabase, using localStorage only'); return Promise.resolve(); }
 
-  return sb.from('kv_store').select('key,value').then(function(res) {
+  return sb.from('kv_store').select('key,value').not('key', 'like', '%__snap_%').then(function(res) {
     if (res.error) {
       console.error('[data] Pull failed:', res.error);
       return;
