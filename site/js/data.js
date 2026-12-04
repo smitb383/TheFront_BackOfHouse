@@ -694,6 +694,12 @@ window.addEventListener('beforeunload', function() {
     window.dispatchEvent(new Event('supabase-ready'));
     // Run photo migrations after data is loaded
     setTimeout(function() { _migrateBase64Photos(); _migrateVisualImgs(); }, 2000);
+    // Legacy data fixes — skip entirely if already applied
+    // These were one-time migrations that have already been applied to Supabase.
+    // Running them repeatedly causes race conditions that overwrite live edits.
+    var _legacyFixesApplied = localStorage.getItem('_legacyFixesDone_v2');
+    if (!_legacyFixesApplied) {
+    console.log('[data] Running legacy data fixes (one-time)');
     // Fix: Hadaikum shipping cost = $437.23 and clear double-counted extraPayments
     setTimeout(function() {
       try {
@@ -1193,5 +1199,10 @@ window.addEventListener('beforeunload', function() {
         }
       } catch(e) {}
     }, 3500);
+    // Mark legacy fixes as done so they never run again
+    setTimeout(function() { localStorage.setItem('_legacyFixesDone_v2', '1'); }, 6000);
+    } else {
+      console.log('[data] Legacy fixes already applied, skipping');
+    }
   });
 })();
