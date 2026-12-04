@@ -9089,8 +9089,16 @@ function invNewMarkSettled(vi) {
 function invNewEditVendor(vi, field, val) {
   var data = getInvNew();
   if (!data || !data.vendors[vi]) return;
-  data.vendors[vi][field] = val;
-  data.vendors[vi]._modified = new Date().toISOString();
+  var vendor = data.vendors[vi];
+  vendor[field] = val;
+  vendor._modified = new Date().toISOString();
+  // Track vendor-level field edit for surgical merge-write
+  if (window._fieldEdits) {
+    var vid = String(vendor.vendorId);
+    if (!window._fieldEdits[vid]) window._fieldEdits[vid] = {};
+    if (!window._fieldEdits[vid]._vendor) window._fieldEdits[vid]._vendor = {};
+    window._fieldEdits[vid]._vendor[field] = val;
+  }
   saveInvNew(data);
   // Only re-render for fields that affect layout; skip for text inputs like shipping
   var noRerenderFields = ['shippingCost','shippingCoveredBy','eurRate','payDetails','payPlatform','reportNote','previouslyPaid'];
@@ -9525,9 +9533,20 @@ var _invNewRenderTimer = null;
 function invNewEditItem(vi, ii, field, val) {
   var data = getInvNew();
   if (!data || !data.vendors[vi] || !data.vendors[vi].items[ii]) return;
-  data.vendors[vi].items[ii][field] = val;
-  if (field === 'name') data.vendors[vi].items[ii]._nameUpdated = new Date().toISOString();
-  data.vendors[vi]._modified = new Date().toISOString();
+  var vendor = data.vendors[vi];
+  var item = vendor.items[ii];
+  item[field] = val;
+  if (field === 'name') item._nameUpdated = new Date().toISOString();
+  vendor._modified = new Date().toISOString();
+  // Track field-level edit for surgical merge-write
+  if (window._fieldEdits) {
+    var vid = String(vendor.vendorId);
+    var iid = item.id || ('idx_' + ii);
+    if (!window._fieldEdits[vid]) window._fieldEdits[vid] = {};
+    if (!window._fieldEdits[vid][iid]) window._fieldEdits[vid][iid] = {};
+    window._fieldEdits[vid][iid][field] = val;
+    if (field === 'name') window._fieldEdits[vid][iid]._nameUpdated = item._nameUpdated;
+  }
   saveInvNew(data);
   // Debounce re-render so typing doesn't jump the page
   if (field === 'category') { renderInvNew(); return; }

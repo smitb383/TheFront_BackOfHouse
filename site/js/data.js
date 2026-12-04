@@ -167,6 +167,8 @@ var _writeTimer = null;
 
 // Track which vendorIds were modified locally so we can do surgical merges
 var _modifiedVendorIds = {};
+// Track specific field-level edits: { vendorId: { itemId: { field: value }, _vendor: { field: value } } }
+var _fieldEdits = {};
 
 function _flushWrites() {
   var sb = _initSB();
@@ -191,39 +193,64 @@ function _flushWrites() {
   var invPromise = Promise.resolve();
   if (invRow && invRow.value && invRow.value.vendors) {
     var modVids = Object.keys(_modifiedVendorIds);
+    var edits = JSON.parse(JSON.stringify(_fieldEdits));
     _modifiedVendorIds = {};
+    _fieldEdits = {};
     if (modVids.length > 0) {
-      // Read current from Supabase, merge only our changed vendors, write back
+      // Read current from Supabase, apply only our field-level changes, write back
       invPromise = sb.from('kv_store').select('value').eq('key', 'popup_inv_new_v1').single().then(function(readRes) {
         if (readRes.error || !readRes.data) {
-          // Can't read — fall back to full write
           return sb.from('kv_store').upsert([invRow], { onConflict: 'key' });
         }
         var remote = readRes.data.value;
         if (!remote || !remote.vendors) {
           return sb.from('kv_store').upsert([invRow], { onConflict: 'key' });
         }
-        // Build map of our changed vendors
         var localMap = {};
         invRow.value.vendors.forEach(function(v) { localMap[v.vendorId] = v; });
-        // Replace only modified vendors in the remote data
+
         remote.vendors = remote.vendors.map(function(rv) {
-          if (modVids.indexOf(String(rv.vendorId)) >= 0 && localMap[rv.vendorId]) {
-            return localMap[rv.vendorId];
+          var vid = String(rv.vendorId);
+          if (modVids.indexOf(vid) < 0) return rv;
+
+          var vendorEdits = edits[vid];
+          if (vendorEdits) {
+            // Apply vendor-level field edits
+            if (vendorEdits._vendor) {
+              Object.keys(vendorEdits._vendor).forEach(function(f) {
+                rv[f] = vendorEdits._vendor[f];
+              });
+            }
+            // Apply item-level field edits
+            Object.keys(vendorEdits).forEach(function(iid) {
+              if (iid === '_vendor') return;
+              var itemEdits = vendorEdits[iid];
+              // Find matching item in remote
+              var rItem = (rv.items || []).find(function(ri) { return ri && (ri.id === iid || ('idx_' + (rv.items || []).indexOf(ri)) === iid); });
+              if (rItem) {
+                Object.keys(itemEdits).forEach(function(f) {
+                  rItem[f] = itemEdits[f];
+                });
+              }
+            });
+            rv._modified = new Date().toISOString();
+          } else {
+            // No field-level tracking — replace entire vendor (fallback)
+            if (localMap[rv.vendorId]) return localMap[rv.vendorId];
           }
           return rv;
         });
+
         // Add any new vendors that only exist locally
         invRow.value.vendors.forEach(function(lv) {
           if (!remote.vendors.some(function(rv) { return rv.vendorId === lv.vendorId; })) {
             remote.vendors.push(lv);
           }
         });
-        console.log('[data] Merge-writing ' + modVids.length + ' changed vendors to Supabase');
+        console.log('[data] Field-merge-writing ' + modVids.length + ' vendors (' + Object.keys(edits).length + ' with field tracking) to Supabase');
         return sb.from('kv_store').upsert([{ key: 'popup_inv_new_v1', value: remote }], { onConflict: 'key' });
       });
     } else {
-      // No specific vendors tracked — full write (fallback)
       invPromise = sb.from('kv_store').upsert([invRow], { onConflict: 'key' });
     }
   }
