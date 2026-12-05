@@ -13136,7 +13136,7 @@ function renderWebGeneralTodos() {
       var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
       html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--faint)">';
       html += '<input type="checkbox"' + checked + ' onchange="toggleWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="accent-color:' + secColor + ';cursor:pointer">';
-      html += '<input value="' + esc(t.text) + '" onchange="editWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
+      html += '<input value="' + esc(t.text) + '" data-cat="' + esc(catKey) + '" data-idx="' + ti + '" onchange="editWebGeneralTodo(this.dataset.cat,+this.dataset.idx,this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
       html += '<select onchange="moveWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ',this.value)" style="background:none;border:none;color:var(--muted);font-family:DM Mono,monospace;font-size:8px;cursor:pointer;padding:0;width:16px;appearance:none;-webkit-appearance:none;text-align:center" title="Move to section">';
       html += '<option value="">↔</option>';
       WEB_TODO_SECTIONS.forEach(function(s) { if (s !== sec) html += '<option value="Web Dev: ' + s + '">' + s + '</option>'; });
@@ -13144,7 +13144,7 @@ function renderWebGeneralTodos() {
       html += '<button onclick="deleteWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>';
       html += '</div>';
     });
-    html += '<div style="margin-top:4px;margin-bottom:8px"><input placeholder="+ Add ' + sec.toLowerCase() + ' to-do..." onkeydown="if(event.key===\'Enter\'){addWebGeneralTodo(\'' + esc(catKey) + '\',this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
+    html += '<div style="margin-top:4px;margin-bottom:8px"><input data-cat="' + esc(catKey) + '" placeholder="+ Add ' + sec.toLowerCase() + ' to-do..." onkeydown="if(event.key===\'Enter\'){addWebGeneralTodo(this.dataset.cat,this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
   });
 
   html += '</div></div>';
