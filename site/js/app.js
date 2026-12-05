@@ -13137,6 +13137,10 @@ function renderWebGeneralTodos() {
       html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--faint)">';
       html += '<input type="checkbox"' + checked + ' onchange="toggleWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="accent-color:' + secColor + ';cursor:pointer">';
       html += '<input value="' + esc(t.text) + '" onchange="editWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
+      html += '<select onchange="moveWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ',this.value)" style="background:none;border:none;color:var(--muted);font-family:DM Mono,monospace;font-size:8px;cursor:pointer;padding:0;width:16px;appearance:none;-webkit-appearance:none;text-align:center" title="Move to section">';
+      html += '<option value="">↔</option>';
+      WEB_TODO_SECTIONS.forEach(function(s) { if (s !== sec) html += '<option value="Web Dev: ' + s + '">' + s + '</option>'; });
+      html += '</select>';
       html += '<button onclick="deleteWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>';
       html += '</div>';
     });
@@ -13171,6 +13175,18 @@ function editWebGeneralTodo(catKey, ti, text) {
   if (!tasks[ti]) return;
   tasks[ti].text = text;
   saveOvTasks(data);
+}
+
+function moveWebGeneralTodo(fromCat, ti, toCat) {
+  if (!toCat) return;
+  var data = getOvTasks();
+  var tasks = data.categories[fromCat] || [];
+  if (!tasks[ti]) return;
+  var item = tasks.splice(ti, 1)[0];
+  if (!data.categories[toCat]) data.categories[toCat] = [];
+  data.categories[toCat].push(item);
+  saveOvTasks(data);
+  renderWebGeneralTodos();
 }
 
 function deleteWebGeneralTodo(catKey, ti) {
