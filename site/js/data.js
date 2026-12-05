@@ -684,10 +684,53 @@ function _startRealtime() {
     });
 }
 
+// ── Poll for inventory changes (realtime can't handle 300KB+ payloads) ──
+function _startInventoryPolling() {
+  var sb = _initSB();
+  if (!sb) return;
+  setInterval(function() {
+    // Don't poll while a flush is in progress
+    if (_flushInProgress) return;
+    sb.from('kv_store').select('value').eq('key', 'popup_inv_new_v1').single().then(function(res) {
+      if (res.error || !res.data) return;
+      var remote = res.data.value;
+      var localStr = _origGetItem.call(localStorage, 'popup_inv_new_v1');
+      if (!localStr) return;
+      // Quick check: compare _modified timestamps to see if anything changed
+      var local = JSON.parse(localStr);
+      if (!remote || !remote.vendors || !local || !local.vendors) return;
+      var remoteModified = remote.vendors.map(function(v) { return v._modified || ''; }).join(',');
+      var localModified = local.vendors.map(function(v) { return v._modified || ''; }).join(',');
+      if (remoteModified === localModified) return; // No changes
+      // Remote has changes — apply them, preserving our pending edits
+      if (Object.keys(_fieldEdits).length > 0) {
+        remote.vendors.forEach(function(rv) {
+          var vid = String(rv.vendorId);
+          var vedits = _fieldEdits[vid];
+          if (!vedits) return;
+          if (vedits._vendor) {
+            Object.keys(vedits._vendor).forEach(function(f) { rv[f] = vedits._vendor[f]; });
+          }
+          Object.keys(vedits).forEach(function(iid) {
+            if (iid === '_vendor') return;
+            var rItem = (rv.items || []).find(function(ri) { return ri && ri.id === iid; });
+            if (rItem) {
+              Object.keys(vedits[iid]).forEach(function(f) { rItem[f] = vedits[iid][f]; });
+            }
+          });
+        });
+      }
+      _safeSetItem('popup_inv_new_v1', JSON.stringify(remote));
+      console.log('[poll] Inventory updated from server');
+      window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: 'popup_inv_new_v1', source: 'realtime' } }));
+    });
+  }, 5000); // Poll every 5 seconds
+}
+
 // ── Boot sequence ──
 // 1. Init Supabase
 // 2. Pull all data from Supabase into localStorage
-// 3. Start realtime listener
+// 3. Start realtime listener + inventory polling
 // 4. App.js will then read from localStorage as usual
 
 // ── Supabase Storage helpers for vendor photos ──
@@ -856,6 +899,7 @@ window.addEventListener('beforeunload', function() {
   _pullAllData().then(function() {
     window._sbPullDone = true;
     _startRealtime();
+    _startInventoryPolling();
     window.dispatchEvent(new Event('supabase-ready'));
     // Run photo migrations after data is loaded
     setTimeout(function() { _migrateBase64Photos(); _migrateVisualImgs(); }, 2000);
