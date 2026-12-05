@@ -13109,7 +13109,7 @@ function renderWebGeneralTodos() {
   var html = '';
   html += '<details open style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
   html += '<summary style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);cursor:pointer;list-style:none">';
-  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Web Dev To-Dos</span>';
+  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">&#9662; Web Dev To-Dos</span>';
   html += '<div style="display:flex;gap:8px;align-items:center">';
   if (totalPending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + totalPending + ' pending</span>';
   if (totalDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + totalDone + ' done</span>';
@@ -13240,7 +13240,7 @@ function renderWebShootList() {
   var html = '';
   html += '<details open style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
   html += '<summary style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);cursor:pointer;list-style:none">';
-  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Shoot / Re-shoot</span>';
+  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">&#9662; Shoot / Re-shoot</span>';
   html += '<div style="display:flex;gap:8px;align-items:center">';
   if (pending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + pending + ' pending</span>';
   if (done > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + done + ' done</span>';
@@ -13380,7 +13380,7 @@ function renderVendorTodos() {
   html += '<summary style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);cursor:pointer;list-style:none">';
   var vTotal = 0, vDone = 0;
   Object.keys(todos.vendors).forEach(function(n) { (todos.vendors[n]||[]).forEach(function(t) { vTotal++; if (t.done) vDone++; }); });
-  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Designer To-Dos</span>';
+  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">&#9662; Designer To-Dos</span>';
   html += '<div style="display:flex;gap:8px;align-items:center">';
   if (vTotal - vDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + (vTotal - vDone) + ' pending</span>';
   if (vDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + vDone + ' done</span>';
