@@ -13105,14 +13105,15 @@ function renderWebGeneralTodos() {
     tasks.forEach(function(t) { if (t.done) totalDone++; else totalPending++; });
   });
 
+  renderWebTodoSummary();
   var html = '';
-  html += '<div style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2)">';
+  html += '<details open style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
+  html += '<summary style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);cursor:pointer;list-style:none">';
   html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Web Dev To-Dos</span>';
   html += '<div style="display:flex;gap:8px;align-items:center">';
   if (totalPending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + totalPending + ' pending</span>';
   if (totalDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + totalDone + ' done</span>';
-  html += '</div></div>';
+  html += '</div></summary>';
   html += '<div style="padding:8px 14px">';
 
   WEB_TODO_SECTIONS.forEach(function(sec) {
@@ -13147,7 +13148,7 @@ function renderWebGeneralTodos() {
     html += '<div style="margin-top:4px;margin-bottom:8px"><input data-cat="' + esc(catKey) + '" placeholder="+ Add ' + sec.toLowerCase() + ' to-do..." onkeydown="if(event.key===\'Enter\'){addWebGeneralTodo(this.dataset.cat,this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
   });
 
-  html += '</div></div>';
+  html += '</div></details>';
   container.innerHTML = html;
 }
 
@@ -13235,14 +13236,15 @@ function renderWebShootList() {
     }
   });
 
+  renderWebTodoSummary();
   var html = '';
-  html += '<div style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2)">';
+  html += '<details open style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
+  html += '<summary style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);cursor:pointer;list-style:none">';
   html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Shoot / Re-shoot</span>';
   html += '<div style="display:flex;gap:8px;align-items:center">';
   if (pending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + pending + ' pending</span>';
   if (done > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + done + ' done</span>';
-  html += '</div></div>';
+  html += '</div></summary>';
   html += '<div style="padding:8px 14px">';
 
   // Add form with designer dropdown
@@ -13268,7 +13270,7 @@ function renderWebShootList() {
     noDesigner.forEach(function(t) { html += _shootItemRow(t); });
   }
 
-  html += '</div></div>';
+  html += '</div></details>';
   container.innerHTML = html;
 }
 
@@ -13323,9 +13325,42 @@ function getVendorTodos() {
 }
 function saveVendorTodos(data) { localStorage.setItem(VENDOR_TODO_KEY, JSON.stringify(data)); }
 
+function _countAllWebTodos() {
+  var total = 0, done = 0;
+  // Web Dev todos
+  var ovData = getOvTasks();
+  if (ovData.categories) {
+    WEB_TODO_SECTIONS.forEach(function(sec) {
+      var tasks = ovData.categories['Web Dev: ' + sec] || [];
+      tasks.forEach(function(t) { total++; if (t.done) done++; });
+    });
+  }
+  // Shoot list
+  var shootData = getShootList();
+  (shootData.items || []).forEach(function(t) { total++; if (t.done) done++; });
+  // Vendor todos
+  var vendorTodos = getVendorTodos();
+  Object.keys(vendorTodos.vendors || {}).forEach(function(name) {
+    (vendorTodos.vendors[name] || []).forEach(function(t) { total++; if (t.done) done++; });
+  });
+  return { total: total, done: done, pending: total - done };
+}
+
+function renderWebTodoSummary() {
+  var el = document.getElementById('web-todo-summary');
+  if (!el) return;
+  var c = _countAllWebTodos();
+  el.innerHTML = '<div style="display:flex;gap:24px;padding:14px 16px;background:var(--surface2);border-radius:6px;margin-bottom:16px;font-family:DM Mono,monospace">' +
+    '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">All Tasks</span><div style="font-size:18px;font-weight:700">' + c.total + '</div></div>' +
+    '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Pending</span><div style="font-size:18px;font-weight:700;color:' + (c.pending > 0 ? '#e07070' : '#88c98a') + '">' + c.pending + '</div></div>' +
+    '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Completed</span><div style="font-size:18px;font-weight:700;color:#88c98a">' + c.done + '</div></div>' +
+  '</div>';
+}
+
 function renderVendorTodos() {
   var container = document.getElementById('vendor-todo-container');
   if (!container) return;
+  renderWebTodoSummary();
   var todos = getVendorTodos();
   var inv = getInvNew();
 
@@ -13340,23 +13375,19 @@ function renderVendorTodos() {
   });
   vendorNames.sort();
 
-  var totalTasks = 0, completedTasks = 0, vendorsWithTasks = 0;
-  Object.keys(todos.vendors).forEach(function(name) {
-    var tasks = todos.vendors[name] || [];
-    if (tasks.length) vendorsWithTasks++;
-    tasks.forEach(function(t) { totalTasks++; if (t.done) completedTasks++; });
-  });
-  var pendingTasks = totalTasks - completedTasks;
-
   var html = '';
-  html += '<div style="display:flex;gap:24px;padding:16px;background:var(--surface2);border-radius:6px;margin-bottom:16px;font-family:DM Mono,monospace">';
-  html += '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Total Tasks</span><div style="font-size:18px;font-weight:700">' + totalTasks + '</div></div>';
-  html += '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Pending</span><div style="font-size:18px;font-weight:700;color:' + (pendingTasks > 0 ? '#e07070' : '#88c98a') + '">' + pendingTasks + '</div></div>';
-  html += '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Completed</span><div style="font-size:18px;font-weight:700;color:#88c98a">' + completedTasks + '</div></div>';
-  html += '<div><span style="font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Designers</span><div style="font-size:18px;font-weight:700">' + vendorsWithTasks + '</div></div>';
-  html += '</div>';
+  html += '<details open style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
+  html += '<summary style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2);cursor:pointer;list-style:none">';
+  var vTotal = 0, vDone = 0;
+  Object.keys(todos.vendors).forEach(function(n) { (todos.vendors[n]||[]).forEach(function(t) { vTotal++; if (t.done) vDone++; }); });
+  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Designer To-Dos</span>';
+  html += '<div style="display:flex;gap:8px;align-items:center">';
+  if (vTotal - vDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + (vTotal - vDone) + ' pending</span>';
+  if (vDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + vDone + ' done</span>';
+  html += '</div></summary>';
+  html += '<div style="padding:8px 14px">';
 
-  html += '<div style="display:flex;gap:8px;margin-bottom:16px">';
+  html += '<div style="display:flex;gap:8px;margin-bottom:12px">';
   html += '<select id="todo-vendor-select" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:6px 10px;border-radius:4px">';
   html += '<option value="">— Select designer —</option>';
   vendorNames.forEach(function(name) { html += '<option value="' + esc(name) + '">' + esc(name) + '</option>'; });
@@ -13368,37 +13399,38 @@ function renderVendorTodos() {
   var vendorsWithTodosList = vendorNames.filter(function(name) { return todos.vendors[name] && todos.vendors[name].length > 0; });
 
   if (!vendorsWithTodosList.length) {
-    html += '<div style="text-align:center;padding:40px;color:var(--muted);font-family:Cormorant Garamond,serif;font-style:italic">No tasks yet — select a designer and add one above.</div>';
+    html += '<div style="text-align:center;padding:20px;color:var(--muted);font-family:Cormorant Garamond,serif;font-style:italic">No tasks yet — select a designer and add one above.</div>';
   }
 
   vendorsWithTodosList.forEach(function(name) {
     var tasks = todos.vendors[name] || [];
     var done = tasks.filter(function(t) { return t.done; }).length;
     var pending = tasks.length - done;
+    // Sort: pending first, done at bottom
+    var sorted = tasks.map(function(t, i) { return { t: t, oi: i }; });
+    sorted.sort(function(a, b) { return (a.t.done ? 1 : 0) - (b.t.done ? 1 : 0); });
 
-    html += '<div style="border:1px solid var(--border);border-radius:8px;margin-bottom:12px;overflow:hidden">';
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2)">';
-    html += '<span style="font-family:Cormorant Garamond,serif;font-size:17px;font-weight:600;color:var(--text)">' + esc(name) + '</span>';
-    html += '<div style="display:flex;gap:8px;align-items:center">';
-    if (pending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + pending + ' pending</span>';
-    if (done > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + done + ' done</span>';
-    html += '</div></div>';
-    html += '<div style="padding:8px 14px">';
-    tasks.forEach(function(t, ti) {
+    html += '<div style="margin-top:10px;margin-bottom:4px;display:flex;align-items:center;gap:8px">';
+    html += '<span style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.06em;color:var(--front);font-weight:700">' + esc(name) + '</span>';
+    if (pending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:8px;color:var(--muted)">' + pending + '</span>';
+    html += '</div>';
+
+    sorted.forEach(function(st) {
+      var t = st.t, ti = st.oi;
       var checked = t.done ? ' checked' : '';
       var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
-      html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--faint)">';
       var sn = esc(name).replace(/'/g, "\\'");
+      html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--faint)">';
       html += '<input type="checkbox"' + checked + ' onchange="toggleVendorTodo(\'' + sn + '\',' + ti + ')" style="accent-color:#88c98a;cursor:pointer">';
-      html += '<input value="' + esc(t.text) + '" onchange="editVendorTodo(\'' + sn + '\',' + ti + ',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
+      html += '<textarea rows="1" data-vendor="' + esc(name) + '" data-idx="' + ti + '" onchange="editVendorTodo(this.dataset.vendor,+this.dataset.idx,this.value)" oninput="this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;padding:2px 0;outline:none;resize:none;overflow:hidden;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">' + esc(t.text) + '</textarea>';
       html += '<button onclick="deleteVendorTodo(\'' + sn + '\',' + ti + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>';
       html += '</div>';
     });
     var safeName = esc(name).replace(/'/g, "\\'");
-    html += '<div style="margin-top:6px"><input placeholder="+ Add task for ' + esc(name) + '..." onkeydown="if(event.key===\'Enter\'){addVendorTodoFor(\'' + safeName + '\',this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
-    html += '</div></div>';
+    html += '<div style="margin-top:4px;margin-bottom:8px"><input placeholder="+ Add task for ' + esc(name) + '..." data-vendor="' + esc(name) + '" onkeydown="if(event.key===\'Enter\'){addVendorTodoFor(this.dataset.vendor,this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
   });
 
+  html += '</div></details>';
   container.innerHTML = html;
 }
 
