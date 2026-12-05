@@ -13081,68 +13081,101 @@ function deleteOvTask(cat, ti) {
   renderOverviewTasks();
 }
 
+var WEB_TODO_SECTIONS = ['Bugs', 'Design', 'Custom / Special Listings', 'Site-Wide Dev'];
+
 function renderWebGeneralTodos() {
   var container = document.getElementById('web-general-todos');
   if (!container) return;
   var data = getOvTasks();
   if (!data.categories) data.categories = {};
-  var cat = 'Web General';
-  var tasks = data.categories[cat] || [];
-  var pending = tasks.filter(function(t) { return !t.done; }).length;
-  var done = tasks.length - pending;
+
+  // Migrate old 'Web General' tasks into 'Site-Wide Dev' if they exist
+  if (data.categories['Web General'] && data.categories['Web General'].length > 0) {
+    if (!data.categories['Web Dev: Site-Wide Dev']) data.categories['Web Dev: Site-Wide Dev'] = [];
+    data.categories['Web General'].forEach(function(t) {
+      data.categories['Web Dev: Site-Wide Dev'].push(t);
+    });
+    delete data.categories['Web General'];
+    saveOvTasks(data);
+  }
+
+  var totalPending = 0, totalDone = 0;
+  WEB_TODO_SECTIONS.forEach(function(sec) {
+    var tasks = data.categories['Web Dev: ' + sec] || [];
+    tasks.forEach(function(t) { if (t.done) totalDone++; else totalPending++; });
+  });
 
   var html = '';
   html += '<div style="border:1px solid var(--border);border-radius:8px;overflow:hidden">';
   html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface2)">';
-  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">General To-Dos</span>';
+  html += '<span style="font-family:DM Mono,monospace;font-size:12px;font-weight:700;color:var(--text)">Web Dev To-Dos</span>';
   html += '<div style="display:flex;gap:8px;align-items:center">';
-  if (pending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + pending + ' pending</span>';
-  if (done > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + done + ' done</span>';
+  if (totalPending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#e07070;font-weight:700">' + totalPending + ' pending</span>';
+  if (totalDone > 0) html += '<span style="font-family:DM Mono,monospace;font-size:9px;color:#88c98a">' + totalDone + ' done</span>';
   html += '</div></div>';
   html += '<div style="padding:8px 14px">';
-  tasks.forEach(function(t, ti) {
-    var checked = t.done ? ' checked' : '';
-    var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
-    html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--faint)">';
-    html += '<input type="checkbox"' + checked + ' onchange="toggleWebGeneralTodo(' + ti + ')" style="accent-color:#88c98a;cursor:pointer">';
-    html += '<input value="' + esc(t.text) + '" onchange="editWebGeneralTodo(' + ti + ',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
-    html += '<button onclick="deleteWebGeneralTodo(' + ti + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>';
+
+  WEB_TODO_SECTIONS.forEach(function(sec) {
+    var catKey = 'Web Dev: ' + sec;
+    var tasks = data.categories[catKey] || [];
+    var secPending = tasks.filter(function(t) { return !t.done; }).length;
+    var secDone = tasks.length - secPending;
+    var secColor = sec === 'Bugs' ? '#e07070' : sec === 'Design' ? '#c9a2e2' : sec === 'Custom / Special Listings' ? '#82bfbb' : '#e2c97e';
+
+    html += '<div style="margin-top:10px;margin-bottom:4px;display:flex;align-items:center;gap:8px">';
+    html += '<span style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;letter-spacing:0.06em;color:' + secColor + ';font-weight:700">' + sec + '</span>';
+    if (secPending > 0) html += '<span style="font-family:DM Mono,monospace;font-size:8px;color:var(--muted)">' + secPending + '</span>';
     html += '</div>';
+
+    // Sort: pending first, done at bottom
+    var sorted = tasks.map(function(t, i) { return { t: t, oi: i }; });
+    sorted.sort(function(a, b) { return (a.t.done ? 1 : 0) - (b.t.done ? 1 : 0); });
+    sorted.forEach(function(st) {
+      var t = st.t, ti = st.oi;
+      var checked = t.done ? ' checked' : '';
+      var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
+      html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--faint)">';
+      html += '<input type="checkbox"' + checked + ' onchange="toggleWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="accent-color:' + secColor + ';cursor:pointer">';
+      html += '<input value="' + esc(t.text) + '" onchange="editWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
+      html += '<button onclick="deleteWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>';
+      html += '</div>';
+    });
+    html += '<div style="margin-top:4px;margin-bottom:8px"><input placeholder="+ Add ' + sec.toLowerCase() + ' to-do..." onkeydown="if(event.key===\'Enter\'){addWebGeneralTodo(\'' + esc(catKey) + '\',this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
   });
-  html += '<div style="margin-top:6px"><input placeholder="+ Add to-do..." onkeydown="if(event.key===\'Enter\'){addWebGeneralTodo(this.value);this.value=\'\'}" style="width:100%;background:var(--surface);border:1px dashed var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:10px;padding:5px 8px;border-radius:3px"></div>';
+
   html += '</div></div>';
   container.innerHTML = html;
 }
 
-function addWebGeneralTodo(text) {
+function addWebGeneralTodo(catKey, text) {
   if (!text) return;
   var data = getOvTasks();
-  if (!data.categories['Web General']) data.categories['Web General'] = [];
-  data.categories['Web General'].push({ text: text, done: false, added: new Date().toISOString() });
+  if (!data.categories[catKey]) data.categories[catKey] = [];
+  data.categories[catKey].push({ text: text, done: false, added: new Date().toISOString() });
   saveOvTasks(data);
   renderWebGeneralTodos();
 }
 
-function toggleWebGeneralTodo(ti) {
+function toggleWebGeneralTodo(catKey, ti) {
   var data = getOvTasks();
-  var tasks = data.categories['Web General'] || [];
+  var tasks = data.categories[catKey] || [];
   if (!tasks[ti]) return;
   tasks[ti].done = !tasks[ti].done;
   saveOvTasks(data);
   renderWebGeneralTodos();
 }
 
-function editWebGeneralTodo(ti, text) {
+function editWebGeneralTodo(catKey, ti, text) {
   var data = getOvTasks();
-  var tasks = data.categories['Web General'] || [];
+  var tasks = data.categories[catKey] || [];
   if (!tasks[ti]) return;
   tasks[ti].text = text;
   saveOvTasks(data);
 }
 
-function deleteWebGeneralTodo(ti) {
+function deleteWebGeneralTodo(catKey, ti) {
   var data = getOvTasks();
-  var tasks = data.categories['Web General'] || [];
+  var tasks = data.categories[catKey] || [];
   tasks.splice(ti, 1);
   saveOvTasks(data);
   renderWebGeneralTodos();
