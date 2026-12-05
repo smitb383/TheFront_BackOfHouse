@@ -195,10 +195,12 @@ function _flushWrites() {
 
   if (rows.length === 0) { _flushInProgress = false; return; }
 
-  // For inventory key: read-merge-write to avoid clobbering the other founder's edits
+  // Separate mergeable keys (read-merge-write) from plain keys (direct upsert)
   var invRow = rows.find(function(r) { return r.key === 'popup_inv_new_v1'; });
-  var otherRows = rows.filter(function(r) { return r.key !== 'popup_inv_new_v1'; });
+  var mergeableRows = rows.filter(function(r) { return r.key !== 'popup_inv_new_v1' && MERGEABLE_KEYS.indexOf(r.key) >= 0; });
+  var plainRows = rows.filter(function(r) { return r.key !== 'popup_inv_new_v1' && MERGEABLE_KEYS.indexOf(r.key) < 0; });
 
+  // --- Inventory: field-level merge-write (existing logic) ---
   var invPromise = Promise.resolve();
   if (invRow && invRow.value && invRow.value.vendors) {
     var modVids = Object.keys(_modifiedVendorIds);
@@ -264,13 +266,28 @@ function _flushWrites() {
     }
   }
 
-  // Write non-inventory keys normally
-  var otherPromise = otherRows.length > 0
-    ? sb.from('kv_store').upsert(otherRows, { onConflict: 'key' })
+  // --- Other mergeable keys: read-merge-write to avoid last-write-wins ---
+  var mergePromises = mergeableRows.map(function(row) {
+    return sb.from('kv_store').select('value').eq('key', row.key).single().then(function(readRes) {
+      if (readRes.error || !readRes.data) {
+        // No remote value yet — just write ours
+        return sb.from('kv_store').upsert([row], { onConflict: 'key' });
+      }
+      var remoteVal = readRes.data.value;
+      var localStr = JSON.stringify(row.value);
+      var merged = _mergeKey(row.key, localStr, remoteVal);
+      console.log('[data] Read-merge-write for ' + row.key);
+      return sb.from('kv_store').upsert([{ key: row.key, value: merged }], { onConflict: 'key' });
+    });
+  });
+
+  // --- Plain (non-mergeable) keys: direct upsert ---
+  var plainPromise = plainRows.length > 0
+    ? sb.from('kv_store').upsert(plainRows, { onConflict: 'key' })
     : Promise.resolve({ error: null });
 
   console.log('[data] Flushing ' + rows.length + ' keys to Supabase:', rows.map(function(r){ return r.key; }));
-  Promise.all([invPromise, otherPromise]).then(function(results) {
+  Promise.all([invPromise, plainPromise].concat(mergePromises)).then(function(results) {
     // Check for errors in either promise
     var err = null;
     results.forEach(function(r) { if (r && r.error) err = r.error; });
@@ -422,7 +439,7 @@ localStorage.setItem = function(key, value) {
 
 // ── Merge logic for array-based keys (vendors, etc.) ──
 // Instead of last-write-wins, merge by item id so neither founder's additions get lost.
-var MERGEABLE_KEYS = ['popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'pl_data_v1'];
+var MERGEABLE_KEYS = ['popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'pl_data_v1', 'vendor_todos_v1'];
 
 function _mergeArrayById(localArr, remoteArr, key) {
   if (!Array.isArray(localArr) || !Array.isArray(remoteArr)) return remoteArr;
@@ -596,6 +613,45 @@ function _mergePLData(local, remote) {
   return remote;
 }
 
+function _mergeTodos(local, remote) {
+  // Merge vendor_todos_v1: union of todo lists per vendor, matched by text to avoid duplicates
+  if (!remote || typeof remote !== 'object') return remote || local;
+  if (!local || typeof local !== 'object') return remote;
+  var merged = JSON.parse(JSON.stringify(remote));
+  if (!merged.vendors) merged.vendors = {};
+  var localVendors = local.vendors || {};
+
+  // Preserve metadata fields from whichever side has the higher seed version
+  if ((local._seedV || 0) > (merged._seedV || 0)) merged._seedV = local._seedV;
+
+  Object.keys(localVendors).forEach(function(vendorName) {
+    var localTodos = localVendors[vendorName];
+    if (!Array.isArray(localTodos)) return;
+    if (!merged.vendors[vendorName]) {
+      // Vendor only exists locally — take all todos
+      merged.vendors[vendorName] = localTodos;
+      return;
+    }
+    var remoteTodos = merged.vendors[vendorName];
+    // Build set of existing todo texts in remote for dedup
+    var remoteTexts = {};
+    remoteTodos.forEach(function(t) { if (t && t.text) remoteTexts[t.text] = true; });
+    // Add any local todos whose text doesn't exist in remote
+    localTodos.forEach(function(lt) {
+      if (lt && lt.text && !remoteTexts[lt.text]) {
+        merged.vendors[vendorName].push(lt);
+      }
+    });
+    // For todos that exist on both sides, prefer the "done" state if either side marked it done
+    remoteTodos.forEach(function(rt) {
+      if (!rt || !rt.text) return;
+      var localMatch = localTodos.find(function(lt) { return lt && lt.text === rt.text; });
+      if (localMatch && localMatch.done && !rt.done) rt.done = localMatch.done;
+    });
+  });
+  return merged;
+}
+
 function _mergeKey(key, localStr, remoteVal) {
   if (MERGEABLE_KEYS.indexOf(key) < 0) return remoteVal;
   try {
@@ -603,6 +659,7 @@ function _mergeKey(key, localStr, remoteVal) {
     var remote = typeof remoteVal === 'string' ? JSON.parse(remoteVal) : remoteVal;
     if (key === 'popup_inv_new_v1') return _mergeInvNew(local, remote);
     if (key === 'pl_data_v1') return _mergePLData(local, remote);
+    if (key === 'vendor_todos_v1') return _mergeTodos(local, remote);
     if (Array.isArray(local) && Array.isArray(remote)) return _mergeArrayById(local, remote, key);
   } catch(e) {}
   return remoteVal;
@@ -684,45 +741,78 @@ function _startRealtime() {
     });
 }
 
-// ── Poll for inventory changes (realtime can't handle 300KB+ payloads) ──
-function _startInventoryPolling() {
+// ── Poll for collaborative data changes (realtime can't handle large payloads) ──
+function _startPolling() {
   var sb = _initSB();
   if (!sb) return;
   setInterval(function() {
     // Don't poll while a flush is in progress
     if (_flushInProgress) return;
-    sb.from('kv_store').select('value').eq('key', 'popup_inv_new_v1').single().then(function(res) {
+    // Fetch all non-snapshot keys in one query
+    sb.from('kv_store').select('key,value').not('key', 'like', '%__snap_%').then(function(res) {
       if (res.error || !res.data) return;
-      var remote = res.data.value;
-      var localStr = _origGetItem.call(localStorage, 'popup_inv_new_v1');
-      if (!localStr) return;
-      // Quick check: compare _modified timestamps to see if anything changed
-      var local = JSON.parse(localStr);
-      if (!remote || !remote.vendors || !local || !local.vendors) return;
-      var remoteModified = remote.vendors.map(function(v) { return v._modified || ''; }).join(',');
-      var localModified = local.vendors.map(function(v) { return v._modified || ''; }).join(',');
-      if (remoteModified === localModified) return; // No changes
-      // Remote has changes — apply them, preserving our pending edits
-      if (Object.keys(_fieldEdits).length > 0) {
-        remote.vendors.forEach(function(rv) {
-          var vid = String(rv.vendorId);
-          var vedits = _fieldEdits[vid];
-          if (!vedits) return;
-          if (vedits._vendor) {
-            Object.keys(vedits._vendor).forEach(function(f) { rv[f] = vedits._vendor[f]; });
+      res.data.forEach(function(row) {
+        var key = row.key;
+        var remote = row.value;
+        var localStr = _origGetItem.call(localStorage, key);
+
+        // --- Inventory: special handling with field-edit preservation ---
+        if (key === 'popup_inv_new_v1') {
+          if (!localStr) return;
+          var local = JSON.parse(localStr);
+          if (!remote || !remote.vendors || !local || !local.vendors) return;
+          var remoteModified = remote.vendors.map(function(v) { return v._modified || ''; }).join(',');
+          var localModified = local.vendors.map(function(v) { return v._modified || ''; }).join(',');
+          if (remoteModified === localModified) return; // No changes
+          // Remote has changes — apply them, preserving our pending edits
+          if (Object.keys(_fieldEdits).length > 0) {
+            remote.vendors.forEach(function(rv) {
+              var vid = String(rv.vendorId);
+              var vedits = _fieldEdits[vid];
+              if (!vedits) return;
+              if (vedits._vendor) {
+                Object.keys(vedits._vendor).forEach(function(f) { rv[f] = vedits._vendor[f]; });
+              }
+              Object.keys(vedits).forEach(function(iid) {
+                if (iid === '_vendor') return;
+                var rItem = (rv.items || []).find(function(ri) { return ri && ri.id === iid; });
+                if (rItem) {
+                  Object.keys(vedits[iid]).forEach(function(f) { rItem[f] = vedits[iid][f]; });
+                }
+              });
+            });
           }
-          Object.keys(vedits).forEach(function(iid) {
-            if (iid === '_vendor') return;
-            var rItem = (rv.items || []).find(function(ri) { return ri && ri.id === iid; });
-            if (rItem) {
-              Object.keys(vedits[iid]).forEach(function(f) { rItem[f] = vedits[iid][f]; });
-            }
-          });
-        });
-      }
-      _safeSetItem('popup_inv_new_v1', JSON.stringify(remote));
-      console.log('[poll] Inventory updated from server');
-      window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: 'popup_inv_new_v1', source: 'realtime' } }));
+          _safeSetItem(key, JSON.stringify(remote));
+          console.log('[poll] Inventory updated from server');
+          window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: key, source: 'realtime' } }));
+          return;
+        }
+
+        // --- Other mergeable keys: compare and merge if changed ---
+        if (MERGEABLE_KEYS.indexOf(key) >= 0) {
+          var remoteStr = JSON.stringify(remote);
+          if (localStr && localStr === remoteStr) return; // No changes
+          if (localStr) {
+            var localClean = VENDOR_KEYS.indexOf(key) >= 0 ? _stripBase64Photos(key, localStr) : localStr;
+            var merged = _mergeKey(key, typeof localClean === 'string' ? localClean : JSON.stringify(localClean), remote);
+            _safeSetItem(key, JSON.stringify(merged));
+            console.log('[poll] Merged update for ' + key);
+          } else {
+            _safeSetItem(key, remoteStr);
+            console.log('[poll] New key from server: ' + key);
+          }
+          window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: key, source: 'realtime' } }));
+          return;
+        }
+
+        // --- Non-mergeable keys: update if changed ---
+        var remoteStr2 = typeof remote === 'string' ? remote : JSON.stringify(remote);
+        if (localStr !== remoteStr2) {
+          _safeSetItem(key, remoteStr2);
+          console.log('[poll] Updated from server: ' + key);
+          window.dispatchEvent(new CustomEvent('kv-updated', { detail: { key: key, source: 'realtime' } }));
+        }
+      });
     });
   }, 5000); // Poll every 5 seconds
 }
@@ -899,7 +989,7 @@ window.addEventListener('beforeunload', function() {
   _pullAllData().then(function() {
     window._sbPullDone = true;
     _startRealtime();
-    _startInventoryPolling();
+    _startPolling();
     window.dispatchEvent(new Event('supabase-ready'));
     // Run photo migrations after data is loaded
     setTimeout(function() { _migrateBase64Photos(); _migrateVisualImgs(); }, 2000);
