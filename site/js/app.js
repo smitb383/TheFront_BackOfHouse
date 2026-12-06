@@ -10932,6 +10932,9 @@ function copyWebVendorList() {
 function renderWebInventory() {
   var container = document.getElementById('web-inv-container');
   if (!container) return;
+  // Don't re-render if user is actively typing in a field (prevents losing focus/content)
+  var active = document.activeElement;
+  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
   var data = getInvNew();
   if (!data || !data.vendors) { container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);font-family:Cormorant Garamond,serif;font-style:italic">No inventory data.</div>'; return; }
 
