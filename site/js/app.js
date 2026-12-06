@@ -11002,6 +11002,7 @@ function renderWebInventory() {
             webStatus: item.webStatus || 'not-ready',
             webImageStatus: item.webImageStatus || 'none',
             webName: item.webName || '',
+            reEditNotes: item.reEditNotes || '',
             designerInfo: vendor.webDesignerInfo || '',
             vi: vi,
             ii: ii
@@ -11029,6 +11030,7 @@ function renderWebInventory() {
             webStatus: item.webStatus || 'not-ready',
             webImageStatus: item.webImageStatus || 'none',
             webName: item.webName || '',
+            reEditNotes: item.reEditNotes || '',
             designerInfo: vendor.webDesignerInfo || '',
             vi: vi,
             ii: ii
@@ -11180,6 +11182,10 @@ function renderWebInventory() {
         '<option value="uploaded"' + (imgSt === 'uploaded' ? ' selected' : '') + '>Uploaded</option>' +
       '</select>';
       html += '</div>';
+      // Re-edit notes (shown when image status is re-edit)
+      if (imgSt === 're-edit') {
+        html += '<div style="margin-top:6px"><textarea data-vi="' + a.vi + '" data-ii="' + a.ii + '" onchange="invNewEditItem(+this.dataset.vi,+this.dataset.ii,\'reEditNotes\',this.value)" placeholder="What needs to be re-edited..." style="width:100%;min-height:30px;background:#d946ef11;color:#d946ef;border:2px solid #d946ef44;border-radius:4px;font-family:DM Mono,monospace;font-size:10px;padding:4px 6px;resize:vertical">' + esc(a.reEditNotes || '') + '</textarea></div>';
+      }
       // Details dropdown
       html += '<details style="margin-top:8px">';
       html += '<summary style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);cursor:pointer;letter-spacing:0.04em">Details</summary>';
@@ -11331,6 +11337,10 @@ function renderWebInventory() {
       // Exclude button
       html += '<div><button onclick="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webExclude\',true);renderWebInventory()" title="Remove from web listing" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:0">✕</button></div>';
       html += '</div>';
+      // Re-edit notes (shown when image status is re-edit)
+      if ((a.webImageStatus || 'none') === 're-edit') {
+        html += '<div style="padding:4px 0 4px 56px"><textarea data-vi="' + a.vi + '" data-ii="' + a.ii + '" onchange="invNewEditItem(+this.dataset.vi,+this.dataset.ii,\'reEditNotes\',this.value)" placeholder="What needs to be re-edited..." style="width:100%;min-height:28px;background:#d946ef11;color:#d946ef;border:2px solid #d946ef44;border-radius:4px;font-family:DM Mono,monospace;font-size:10px;padding:4px 6px;resize:vertical">' + esc(a.reEditNotes || '') + '</textarea></div>';
+      }
       // Expandable detail row
       html += '<details style="padding:0 0 8px 56px;border-bottom:1px solid var(--faint)">';
       html += '<summary style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);cursor:pointer;letter-spacing:0.04em;padding:2px 0">Details</summary>';
