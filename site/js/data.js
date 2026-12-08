@@ -317,7 +317,7 @@ function _flushWrites() {
     if (warn) warn.remove();
     // Daily snapshot: for any critical key we just wrote, mirror to a dated snapshot row.
     // Caps automatically because the key includes YYYY-MM-DD (one snapshot per day, max).
-    var SNAPSHOT_KEYS = ['tracker_data_v1', 'pl_data_v1', 'front_bp_v1', 'popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'popup_graphic_scope_v1'];
+    var SNAPSHOT_KEYS = ['tracker_data_v1', 'pl_data_v1', 'front_bp_v1', 'popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'popup_graphic_scope_v1', 'overview_tasks_v1', 'vendor_todos_v1'];
     var today = new Date().toISOString().slice(0, 10);
     var snapRows = [];
     rows.forEach(function(r) {
@@ -439,7 +439,7 @@ localStorage.setItem = function(key, value) {
 
 // ── Merge logic for array-based keys (vendors, etc.) ──
 // Instead of last-write-wins, merge by item id so neither founder's additions get lost.
-var MERGEABLE_KEYS = ['popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'pl_data_v1', 'vendor_todos_v1'];
+var MERGEABLE_KEYS = ['popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'pl_data_v1', 'vendor_todos_v1', 'overview_tasks_v1'];
 
 function _mergeArrayById(localArr, remoteArr, key) {
   if (!Array.isArray(localArr) || !Array.isArray(remoteArr)) return remoteArr;
@@ -652,6 +652,37 @@ function _mergeTodos(local, remote) {
   return merged;
 }
 
+function _mergeOverviewTasks(local, remote) {
+  // Merge overview_tasks_v1: union of tasks per category, matched by text
+  if (!remote || typeof remote !== 'object') return remote || local;
+  if (!local || typeof local !== 'object') return remote;
+  var merged = JSON.parse(JSON.stringify(remote));
+  if (!merged.categories) merged.categories = {};
+  var localCats = local.categories || {};
+  Object.keys(localCats).forEach(function(cat) {
+    var localTasks = localCats[cat];
+    if (!Array.isArray(localTasks)) return;
+    if (!merged.categories[cat]) {
+      merged.categories[cat] = localTasks;
+      return;
+    }
+    var remoteTexts = {};
+    merged.categories[cat].forEach(function(t) { if (t && t.text) remoteTexts[t.text] = true; });
+    localTasks.forEach(function(lt) {
+      if (lt && lt.text && !remoteTexts[lt.text]) {
+        merged.categories[cat].push(lt);
+      }
+    });
+    // If either side marked done, keep done
+    merged.categories[cat].forEach(function(rt) {
+      if (!rt || !rt.text) return;
+      var lMatch = localTasks.find(function(lt) { return lt && lt.text === rt.text; });
+      if (lMatch && lMatch.done && !rt.done) rt.done = lMatch.done;
+    });
+  });
+  return merged;
+}
+
 function _mergeKey(key, localStr, remoteVal) {
   if (MERGEABLE_KEYS.indexOf(key) < 0) return remoteVal;
   try {
@@ -660,6 +691,7 @@ function _mergeKey(key, localStr, remoteVal) {
     if (key === 'popup_inv_new_v1') return _mergeInvNew(local, remote);
     if (key === 'pl_data_v1') return _mergePLData(local, remote);
     if (key === 'vendor_todos_v1') return _mergeTodos(local, remote);
+    if (key === 'overview_tasks_v1') return _mergeOverviewTasks(local, remote);
     if (Array.isArray(local) && Array.isArray(remote)) return _mergeArrayById(local, remote, key);
   } catch(e) {}
   return remoteVal;
