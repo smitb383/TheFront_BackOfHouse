@@ -11005,6 +11005,7 @@ function renderWebInventory() {
             webStatus: item.webStatus || 'not-ready',
             webImageStatus: item.webImageStatus || 'none',
             webName: item.webName || '',
+            webSubtitle: item.webSubtitle || '',
             reEditNotes: item.reEditNotes || '',
             designerInfo: vendor.webDesignerInfo || '',
             vi: vi,
@@ -11033,6 +11034,7 @@ function renderWebInventory() {
             webStatus: item.webStatus || 'not-ready',
             webImageStatus: item.webImageStatus || 'none',
             webName: item.webName || '',
+            webSubtitle: item.webSubtitle || '',
             reEditNotes: item.reEditNotes || '',
             designerInfo: vendor.webDesignerInfo || '',
             vi: vi,
@@ -11154,6 +11156,7 @@ function renderWebInventory() {
       // Info
       html += '<div style="padding:12px">';
       html += '<input value="' + esc(a.name) + '" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'name\',this.value)" style="font-family:Cormorant Garamond,serif;font-size:16px;font-weight:600;line-height:1.2;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);width:100%;padding:2px 0;outline:none" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
+      html += '<input value="' + esc(a.webSubtitle || '') + '" placeholder="Subtitle..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webSubtitle\',this.value)" style="font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed transparent;color:#c9a2e2;width:100%;padding:1px 0;outline:none" onfocus="this.style.borderBottomColor=\'#c9a2e2\'" onblur="this.style.borderBottomColor=\'transparent\'">';
       html += '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--muted);margin-top:2px">' + esc(a.designer) + '</div>';
       html += '<div style="font-family:DM Mono,monospace;font-size:14px;font-weight:700;margin-top:6px">$' + a.price + '</div>';
       // Sizes row (if sized item)
@@ -11304,7 +11307,8 @@ function renderWebInventory() {
       // Name (editable) + web name
       html += '<div>';
       html += '<input value="' + esc(a.name) + '" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'name\',this.value)" style="font-family:Cormorant Garamond,serif;font-size:14px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);width:100%;padding:2px 0;outline:none" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">';
-      html += '<input value="' + esc(a.webName || '') + '" placeholder="Website name..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webName\',this.value)" style="font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed transparent;color:#82bfbb;width:100%;padding:1px 0;outline:none" onfocus="this.style.borderBottomColor=\'#82bfbb\'" onblur="this.style.borderBottomColor=\'transparent\'">';
+      html += '<div style="display:flex;gap:6px"><input value="' + esc(a.webName || '') + '" placeholder="Website name..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webName\',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed transparent;color:#82bfbb;padding:1px 0;outline:none" onfocus="this.style.borderBottomColor=\'#82bfbb\'" onblur="this.style.borderBottomColor=\'transparent\'">' +
+        '<input value="' + esc(a.webSubtitle || '') + '" placeholder="Subtitle..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webSubtitle\',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed transparent;color:#c9a2e2;padding:1px 0;outline:none" onfocus="this.style.borderBottomColor=\'#c9a2e2\'" onblur="this.style.borderBottomColor=\'transparent\'"></div>';
       if (a.sizes && a.sizes.length > 0) {
         html += '<div style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted);margin-top:1px">Sizes: ' + a.sizes.map(function(s) { return s.size + ' (' + s.qty + ')'; }).join(', ') + '</div>';
       }
