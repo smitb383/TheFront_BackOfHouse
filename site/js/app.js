@@ -8463,6 +8463,7 @@ function renderInvNew() {
           (!(item.sizes && item.sizes.length) ? '<div style="padding:6px 0;display:flex;gap:6px">' +
             '<button onclick="event.stopPropagation();invNewInitSizes(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:9px;padding:4px 12px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">+ Clothing Sizes</button>' +
             '<button onclick="event.stopPropagation();invNewInitRingSizes(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:9px;padding:4px 12px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">+ Ring Sizes</button>' +
+            '<button onclick="event.stopPropagation();invNewInitVariants(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:9px;padding:4px 12px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">+ Colors / Variants</button>' +
           '</div>' : '');
         }
 
@@ -9387,6 +9388,19 @@ function invNewInitRingSizes(vi, ii) {
   for (var r = 4; r <= 10; r++) {
     item.sizes.push({ size: 'US ' + r, qty: 0, sold: 0 });
   }
+  saveInvNew(data);
+  renderInvNew();
+}
+
+function invNewInitVariants(vi, ii) {
+  var data = getInvNew();
+  if (!data || !data.vendors[vi] || !data.vendors[vi].items[ii]) return;
+  var item = data.vendors[vi].items[ii];
+  var input = prompt('Enter variant names separated by commas (e.g. Red, Blue, Gold, Black):');
+  if (!input || !input.trim()) return;
+  item.sizes = input.split(',').map(function(v) {
+    return { size: v.trim(), qty: 0, sold: 0 };
+  }).filter(function(v) { return v.size; });
   saveInvNew(data);
   renderInvNew();
 }
