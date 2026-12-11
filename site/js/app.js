@@ -11015,6 +11015,9 @@ function renderWebInventory() {
             webImageStatus: item.webImageStatus || 'none',
             webName: item.webName || '',
             webSubtitle: item.webSubtitle || '',
+            preorder: item.preorder || false,
+            preorderQty: item.preorderQty || 0,
+            preorderNote: item.preorderNote || '',
             reEditNotes: item.reEditNotes || '',
             designerInfo: vendor.webDesignerInfo || '',
             vi: vi,
@@ -11044,6 +11047,9 @@ function renderWebInventory() {
             webImageStatus: item.webImageStatus || 'none',
             webName: item.webName || '',
             webSubtitle: item.webSubtitle || '',
+            preorder: item.preorder || false,
+            preorderQty: item.preorderQty || 0,
+            preorderNote: item.preorderNote || '',
             reEditNotes: item.reEditNotes || '',
             designerInfo: vendor.webDesignerInfo || '',
             vi: vi,
@@ -11177,6 +11183,16 @@ function renderWebInventory() {
       html += catSelect(a);
       html += '<span style="font-family:DM Mono,monospace;font-size:10px;color:var(--muted)">Qty: ' + a.qty + '</span>';
       html += '</div>';
+      // Preorder row
+      html += '<div style="display:flex;align-items:center;gap:6px;margin-top:6px">';
+      html += '<label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"' + (a.preorder ? ' checked' : '') + ' onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorder\',this.checked);setTimeout(renderWebInventory,50)" style="accent-color:#82bfbb;cursor:pointer"><span style="font-family:DM Mono,monospace;font-size:8px;text-transform:uppercase;color:' + (a.preorder ? '#82bfbb' : 'var(--muted)') + '">Pre-order</span></label>';
+      if (a.preorder) {
+        html += '<div style="display:flex;align-items:center;gap:3px"><span style="font-family:DM Mono,monospace;font-size:8px;color:#82bfbb">Qty:</span><input type="number" min="0" value="' + (a.preorderQty || '') + '" placeholder="0" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderQty\',+this.value)" style="width:35px;background:var(--surface);border:1px solid #82bfbb44;color:#82bfbb;font-family:DM Mono,monospace;font-size:9px;padding:2px 4px;border-radius:3px;text-align:center"></div>';
+      }
+      html += '</div>';
+      if (a.preorder) {
+        html += '<input value="' + esc(a.preorderNote || '') + '" placeholder="Pre-order note (e.g. 2 week lead time)..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderNote\',this.value)" style="width:100%;margin-top:4px;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed #82bfbb44;color:#82bfbb;padding:2px 0;outline:none" onfocus="this.style.borderBottomColor=\'#82bfbb\'" onblur="this.style.borderBottomColor=\'#82bfbb44\'">';
+      }
       var ws = a.webStatus || 'not-ready';
       var wsColors = { 'not-ready': '#e07070', 'ready': '#e2c97e', 'live': '#88c98a' };
       var wsColor = wsColors[ws] || '#e07070';
@@ -11326,8 +11342,10 @@ function renderWebInventory() {
       html += '<div>' + catSelect(a) + '</div>';
       // Price
       html += '<div style="font-family:DM Mono,monospace;font-size:11px">$' + a.price + '</div>';
-      // Qty
-      html += '<div style="font-family:DM Mono,monospace;font-size:11px;text-align:center">' + a.qty + '</div>';
+      // Qty + preorder indicator
+      html += '<div style="text-align:center"><div style="font-family:DM Mono,monospace;font-size:11px">' + a.qty + '</div>' +
+        (a.preorder ? '<div style="font-family:DM Mono,monospace;font-size:7px;color:#82bfbb;text-transform:uppercase">+' + (a.preorderQty || '?') + ' PO</div>' : '') +
+      '</div>';
       // Web status
       html += (function() {
         var ws2 = a.webStatus || 'not-ready';
@@ -11371,6 +11389,12 @@ function renderWebInventory() {
       html += '<textarea onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'webCare\',this.value)" placeholder="Washing, storage, special care..." style="width:100%;min-height:60px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;font-family:DM Mono,monospace;font-size:11px;padding:6px;resize:vertical">' + esc(a.webCare || '') + '</textarea></div>';
       html += '<div><div style="font-family:DM Mono,monospace;font-size:8px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em;margin-bottom:3px">Designer Description / Info</div>';
       html += '<textarea onchange="invNewEditVendor(' + a.vi + ',\'webDesignerInfo\',this.value)" placeholder="About the designer, brand story..." style="width:100%;min-height:40px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:4px;font-family:DM Mono,monospace;font-size:11px;padding:6px;resize:vertical">' + esc(a.designerInfo || '') + '</textarea></div>';
+      html += '</div>';
+      // Preorder section in details
+      html += '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 8px;background:#82bfbb08;border:1px solid #82bfbb22;border-radius:4px">';
+      html += '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox"' + (a.preorder ? ' checked' : '') + ' onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorder\',this.checked);setTimeout(renderWebInventory,50)" style="accent-color:#82bfbb;cursor:pointer"><span style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:#82bfbb;font-weight:700">Pre-order</span></label>';
+      html += '<div style="display:flex;align-items:center;gap:3px"><span style="font-family:DM Mono,monospace;font-size:8px;color:#82bfbb">Qty:</span><input type="number" min="0" value="' + (a.preorderQty || '') + '" placeholder="0" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderQty\',+this.value)" style="width:40px;background:var(--surface);border:1px solid #82bfbb44;color:#82bfbb;font-family:DM Mono,monospace;font-size:9px;padding:2px 4px;border-radius:3px;text-align:center"></div>';
+      html += '<input value="' + esc(a.preorderNote || '') + '" placeholder="Pre-order note (e.g. 2 week lead time)..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderNote\',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed #82bfbb44;color:#82bfbb;padding:2px 0;outline:none">';
       html += '</div>';
       html += '</details>';
     });
