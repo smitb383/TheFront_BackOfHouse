@@ -11010,7 +11010,7 @@ function renderWebInventory() {
             totalSzQty += available;
           }
         });
-        if (availSizes.length > 0) {
+        if (availSizes.length > 0 || item.preorder) {
           allItems.push({
             name: item.name || '',
             designer: vendor.name || '',
@@ -11043,7 +11043,7 @@ function renderWebInventory() {
         var totalQty = item.qty || 1;
         var sold = Math.min((item.sold || 0) + (item.cherrySold || 0) + (item.onlineSold || 0), totalQty);
         var available = totalQty - sold - lossCount;
-        if (available > 0) {
+        if (available > 0 || item.preorder) {
           allItems.push({
             name: item.name || '',
             designer: vendor.name || '',
