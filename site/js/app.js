@@ -8459,9 +8459,14 @@ function renderInvNew() {
               '<textarea class="field-input" placeholder="Internal notes..." oninput="invNewEditItem(' + vi + ',' + ii + ',\'notes\',this.value)" style="margin-top:3px;min-height:50px;resize:vertical">' + esc(item.notes || '') + '</textarea></div>' +
             '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Dimensions</label>' +
               '<input class="field-input" value="' + esc(item.dimensions || '') + '" placeholder="e.g. 12 x 8 in" oninput="invNewEditItem(' + vi + ',' + ii + ',\'dimensions\',this.value)" style="margin-top:3px"></div>' +
-          '</div>';
+          '</div>' +
+          (!(item.sizes && item.sizes.length) ? '<div style="padding:6px 0;display:flex;gap:6px">' +
+            '<button onclick="event.stopPropagation();invNewInitSizes(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:9px;padding:4px 12px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">+ Clothing Sizes</button>' +
+            '<button onclick="event.stopPropagation();invNewInitRingSizes(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:9px;padding:4px 12px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">+ Ring Sizes</button>' +
+          '</div>' : '');
         }
 
+        var hasSizes = item.sizes && item.sizes.length > 0;
         return '<div style="border-bottom:1px solid var(--faint);padding:8px 0">' +
           '<div style="display:grid;grid-template-columns:76px 1fr 90px 80px 2px 50px 50px 80px 28px;align-items:center;gap:6px;cursor:pointer" onclick="invNewToggleItem(' + vi + ',' + ii + ')">' +
             '<div style="width:72px;height:72px;border-radius:4px;overflow:hidden;background:var(--surface2);flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative">' +
@@ -8491,6 +8496,7 @@ function renderInvNew() {
             '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--text);text-align:right">$' + totalRevenue + '</div>' +
             '<button onclick="event.stopPropagation();invNewDeleteItem(' + vi + ',' + ii + ')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">x</button>' +
           '</div>' +
+          (hasSizes ? buildSizeRows(vi, ii, item, 0, 100, vendor) : '') +
           wsDetail +
         '</div>';
       }
