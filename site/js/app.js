@@ -11207,11 +11207,11 @@ function renderWebInventory() {
       html += '<div style="display:flex;align-items:center;gap:6px;margin-top:6px">';
       html += '<label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"' + (a.preorder ? ' checked' : '') + ' onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorder\',this.checked);setTimeout(renderWebInventory,50)" style="accent-color:#82bfbb;cursor:pointer"><span style="font-family:DM Mono,monospace;font-size:8px;text-transform:uppercase;color:' + (a.preorder ? '#82bfbb' : 'var(--muted)') + '">Pre-order Available</span></label>';
       if (a.preorder) {
-        html += '<div style="display:flex;align-items:center;gap:3px"><span style="font-family:DM Mono,monospace;font-size:8px;color:#82bfbb">Can Order:</span><input type="number" min="0" value="' + (a.preorderQty || '') + '" placeholder="0" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderQty\',+this.value)" style="width:35px;background:var(--surface);border:1px solid #82bfbb44;color:#82bfbb;font-family:DM Mono,monospace;font-size:9px;padding:2px 4px;border-radius:3px;text-align:center"></div>';
+        html += '<div style="display:flex;align-items:center;gap:3px"><span style="font-family:DM Mono,monospace;font-size:8px;color:#82bfbb">Limit:</span><input type="number" min="0" value="' + (a.preorderQty || '') + '" placeholder="∞" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderQty\',this.value?+this.value:0)" style="width:35px;background:var(--surface);border:1px solid #82bfbb44;color:#82bfbb;font-family:DM Mono,monospace;font-size:9px;padding:2px 4px;border-radius:3px;text-align:center"></div>';
       }
       html += '</div>';
       if (a.preorder) {
-        html += '<input value="' + esc(a.preorderNote || '') + '" placeholder="Pre-order note (e.g. 2 week lead time, made to order)..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderNote\',this.value)" style="width:100%;margin-top:4px;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed #82bfbb44;color:#82bfbb;padding:2px 0;outline:none" onfocus="this.style.borderBottomColor=\'#82bfbb\'" onblur="this.style.borderBottomColor=\'#82bfbb44\'">';
+        html += '<input value="' + esc(a.preorderNote || '') + '" placeholder="Pre-order note (e.g. 2 week lead time, made to order)..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderNote\',this.value)" style="width:100%;margin-top:4px;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed #82bfbb44;color:#82bfbb;padding:2px 0;outline:none" onfocus="this.style.borderBottomColor=\'#82bfbb\'" onblur="this.style.borderBottomColor=\'transparent\'">';
       }
       var ws = a.webStatus || 'not-ready';
       var wsColors = { 'not-ready': '#e07070', 'ready': '#e2c97e', 'live': '#88c98a' };
@@ -11364,7 +11364,7 @@ function renderWebInventory() {
       html += '<div style="font-family:DM Mono,monospace;font-size:11px">$' + a.price + '</div>';
       // Qty + preorder indicator
       html += '<div style="text-align:center"><div style="font-family:DM Mono,monospace;font-size:11px" title="In stock">' + a.qty + '</div>' +
-        (a.preorder ? '<div style="font-family:DM Mono,monospace;font-size:7px;color:#82bfbb;text-transform:uppercase" title="Pre-order available">+' + (a.preorderQty || '?') + ' PO</div>' : '') +
+        (a.preorder ? '<div style="font-family:DM Mono,monospace;font-size:7px;color:#82bfbb;text-transform:uppercase" title="Pre-order available">' + (a.preorderQty ? '+' + a.preorderQty + ' PO' : 'PO ∞') + '</div>' : '') +
       '</div>';
       // Web status
       html += (function() {
@@ -11413,7 +11413,7 @@ function renderWebInventory() {
       // Preorder section in details
       html += '<div style="display:flex;align-items:center;gap:10px;margin-top:8px;padding:6px 8px;background:#82bfbb08;border:1px solid #82bfbb22;border-radius:4px">';
       html += '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox"' + (a.preorder ? ' checked' : '') + ' onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorder\',this.checked);setTimeout(renderWebInventory,50)" style="accent-color:#82bfbb;cursor:pointer"><span style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:#82bfbb;font-weight:700">Pre-order Available</span></label>';
-      html += '<div style="display:flex;align-items:center;gap:3px"><span style="font-family:DM Mono,monospace;font-size:8px;color:#82bfbb">Can Order:</span><input type="number" min="0" value="' + (a.preorderQty || '') + '" placeholder="0" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderQty\',+this.value)" style="width:40px;background:var(--surface);border:1px solid #82bfbb44;color:#82bfbb;font-family:DM Mono,monospace;font-size:9px;padding:2px 4px;border-radius:3px;text-align:center"></div>';
+      html += '<div style="display:flex;align-items:center;gap:3px"><span style="font-family:DM Mono,monospace;font-size:8px;color:#82bfbb">Limit:</span><input type="number" min="0" value="' + (a.preorderQty || '') + '" placeholder="∞" onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderQty\',this.value?+this.value:0)" style="width:40px;background:var(--surface);border:1px solid #82bfbb44;color:#82bfbb;font-family:DM Mono,monospace;font-size:9px;padding:2px 4px;border-radius:3px;text-align:center"></div>';
       html += '<input value="' + esc(a.preorderNote || '') + '" placeholder="Pre-order note (e.g. 2 week lead time, made to order)..." onchange="invNewEditItem(' + a.vi + ',' + a.ii + ',\'preorderNote\',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:9px;background:none;border:none;border-bottom:1px dashed #82bfbb44;color:#82bfbb;padding:2px 0;outline:none">';
       html += '</div>';
       html += '</details>';
