@@ -9285,7 +9285,7 @@ function buildSizeRows(vi, ii, item, sPct, dPct, vendor) {
     return '<div style="display:grid;grid-template-columns:76px 1fr 160px 80px 50px 50px 70px 2px 80px 2px 120px 80px 70px 70px 28px;align-items:center;gap:5px;padding:3px 0;' + rowOpacity + '" onclick="event.stopPropagation()">' +
       '<div></div>' +
       '<div style="font-family:DM Mono,monospace;font-size:10px;color:var(--text);padding-left:8px;display:flex;align-items:center;gap:6px">' +
-        '<span style="background:var(--surface2);padding:2px 10px;border-radius:2px;font-weight:600">' + esc(sz.size || '') + '</span>' +
+        '<input value="' + esc(sz.size || '') + '" onchange="invNewEditSize(' + vi + ',' + ii + ',' + si + ',\'size\',this.value)" style="background:var(--surface2);padding:2px 10px;border-radius:2px;font-weight:600;border:none;border-bottom:1px solid transparent;font-family:DM Mono,monospace;font-size:10px;color:var(--text);outline:none;width:60px" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">' +
         '<input type="number" min="0" value="' + szQty + '" oninput="invNewEditSize(' + vi + ',' + ii + ',' + si + ',\'qty\',+this.value)" style="width:30px;background:none;border:none;border-bottom:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:8px;padding:1px 2px;text-align:center;outline:none" title="Total qty for this size">' +
         (allSold ? '<span style="font-size:8px;color:#88c98a;text-transform:uppercase;letter-spacing:0.06em">sold out</span>' : '') +
       '</div>' +
@@ -9360,8 +9360,14 @@ function buildSizeRows(vi, ii, item, sPct, dPct, vendor) {
     '</div>';
   }).join('');
 
+  var stdSizes = ['XS','S','M','L','XL','XXL','XS/S','S/M','M/L','L/XL','OS','One Size'];
+  var isVariants = item.sizes.some(function(sz) {
+    var s = (sz.size||'').toUpperCase();
+    return s && stdSizes.indexOf(s) < 0 && s.indexOf('US ') < 0;
+  });
+  var addLabel = isVariants ? '+ variant' : '+ size';
   var addBtn = '<div style="padding:2px 0 4px 76px" onclick="event.stopPropagation()">' +
-    '<button onclick="invNewAddSize(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:8px;padding:2px 8px;border-radius:2px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">+ size</button>' +
+    '<button onclick="invNewAddSize(' + vi + ',' + ii + ')" style="background:none;border:1px dashed var(--faint);color:var(--muted);font-family:DM Mono,monospace;font-size:8px;padding:2px 8px;border-radius:2px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em">' + addLabel + '</button>' +
   '</div>';
 
   return '<div style="border-top:1px dashed var(--faint);padding:2px 0">' + rows + addBtn + '</div>';
