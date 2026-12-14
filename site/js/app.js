@@ -11046,9 +11046,9 @@ function renderWebInventory() {
           designerSet[vendor.name] = true;
         }
       } else {
-        var totalQty = item.qty || 1;
+        var totalQty = (item.qty !== undefined && item.qty !== null) ? item.qty : 1;
         var sold = Math.min((item.sold || 0) + (item.cherrySold || 0) + (item.onlineSold || 0), totalQty);
-        var available = totalQty - sold - lossCount;
+        var available = Math.max(0, totalQty - sold - lossCount);
         if (available > 0 || item.preorder) {
           allItems.push({
             name: item.name || '',
