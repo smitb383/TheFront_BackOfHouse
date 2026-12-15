@@ -8931,7 +8931,7 @@ function renderInvNew() {
     var vendorHeader = '<div onclick="invNewToggleVendor(' + vi + ')" style="padding:14px 0;cursor:pointer;border-bottom:1px solid var(--border)">' +
       '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
         '<span style="font-size:10px;color:var(--muted);transition:transform 0.2s;transform:rotate(' + (invNewCollapsed[vi] === false ? '90' : '0') + 'deg)">&#9654;</span>' +
-        '<span style="font-family:Cormorant Garamond,serif;font-size:20px;font-weight:600;color:var(--text);min-width:120px">' + esc(vendor.name) + '</span>' +
+        '<input value="' + esc(vendor.name) + '" onchange="invNewEditVendor(' + vi + ',\'name\',this.value)" onclick="event.stopPropagation()" style="font-family:Cormorant Garamond,serif;font-size:20px;font-weight:600;color:var(--text);min-width:120px;background:none;border:none;border-bottom:1px solid transparent;outline:none;padding:0" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">' +
         controlsHtml +
         '<div style="flex:1"></div>' +
         '<div style="display:flex;gap:20px;align-items:center">' + statsHtml + '</div>' +
