@@ -8437,7 +8437,7 @@ function renderInvNew() {
       // ── Wholesale item row ──
       if (isWholesale) {
         var price = item.salePrice || item.costUsd || item.costEur || 0;
-        var qty = item.qty || 1;
+        var qty = (item.qty !== undefined && item.qty !== null) ? item.qty : 1;
         var sold = (item.sold || 0) + (item.cherrySold || 0) + (item.onlineSold || 0);
         var wsAvail = Math.max(0, qty - sold);
         var totalRevenue = price * sold;
@@ -8516,7 +8516,7 @@ function renderInvNew() {
           totalNoComm += Math.min(sz.noCommission || 0, szQty);
         });
       } else {
-        totalQty = item.qty || 1;
+        totalQty = (item.qty !== undefined && item.qty !== null) ? item.qty : 1;
         totalSold = Math.min((item.sold || 0) + (item.cherrySold || 0) + (item.onlineSold || 0), totalQty);
         totalNoComm = Math.min(item.noCommission || 0, totalQty);
       }
@@ -8530,7 +8530,7 @@ function renderInvNew() {
       if (isItemOpen) {
         detailPanel = (!hasSizes ? '<div style="display:flex;gap:12px;padding:10px 0 4px;border-top:1px dashed var(--faint)">' +
           '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Total Qty</label>' +
-            '<input type="number" min="1" value="' + (item.qty || 1) + '" oninput="invNewEditItem(' + vi + ',' + ii + ',\'qty\',+this.value)" style="margin-top:3px;width:50px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center"></div>' +
+            '<input type="number" min="0" value="' + ((item.qty !== undefined && item.qty !== null) ? item.qty : 1) + '" oninput="invNewEditItem(' + vi + ',' + ii + ',\'qty\',+this.value)" style="margin-top:3px;width:50px;background:var(--surface2);border:1px solid var(--faint);color:var(--text);font-family:DM Mono,monospace;font-size:11px;padding:4px;border-radius:3px;text-align:center"></div>' +
         '</div>' : '') +
         '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:' + (hasSizes ? '10' : '6') + 'px 0 4px;' + (hasSizes ? 'border-top:1px dashed var(--faint)' : '') + '">' +
           '<div><label style="font-family:DM Mono,monospace;font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:0.04em">Description</label>' +
