@@ -778,8 +778,9 @@ function _startPolling() {
   var sb = _initSB();
   if (!sb) return;
   setInterval(function() {
-    // Don't poll while a flush is in progress
+    // Don't poll while a flush is in progress or writes are pending
     if (_flushInProgress) return;
+    if (Object.keys(_writeQueue).length > 0) return;
     // Fetch all non-snapshot keys in one query
     sb.from('kv_store').select('key,value').not('key', 'like', '%__snap_%').then(function(res) {
       if (res.error || !res.data) return;
