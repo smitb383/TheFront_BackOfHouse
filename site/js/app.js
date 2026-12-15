@@ -13100,7 +13100,7 @@ function renderOverviewTasks() {
     html += '<div style="padding:8px 14px">';
     tasks.forEach(function(t, ti) {
       var checked = t.done ? ' checked' : '';
-      var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
+      var style = t.done ? 'color:var(--muted)' : 'color:var(--text)';
       var safeCat = esc(cat).replace(/'/g, "\\'");
       html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--faint)">';
       html += '<input type="checkbox"' + checked + ' onchange="toggleOvTask(\'' + safeCat + '\',' + ti + ')" style="accent-color:#88c98a;cursor:pointer">';
@@ -13206,7 +13206,7 @@ function renderWebGeneralTodos() {
     sorted.forEach(function(st) {
       var t = st.t, ti = st.oi;
       var checked = t.done ? ' checked' : '';
-      var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
+      var style = t.done ? 'color:var(--muted)' : 'color:var(--text)';
       html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--faint)">';
       html += '<input type="checkbox"' + checked + ' onchange="toggleWebGeneralTodo(\'' + esc(catKey) + '\',' + ti + ')" style="accent-color:' + secColor + ';cursor:pointer">';
       html += '<textarea rows="1" data-cat="' + esc(catKey) + '" data-idx="' + ti + '" onchange="editWebGeneralTodo(this.dataset.cat,+this.dataset.idx,this.value)" oninput="this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;color:var(--text);padding:2px 0;outline:none;resize:none;overflow:hidden;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">' + esc(t.text) + '</textarea>';
@@ -13351,7 +13351,7 @@ function renderWebShootList() {
 function _shootItemRow(t) {
   var ti = t._idx;
   var checked = t.done ? ' checked' : '';
-  var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
+  var style = t.done ? 'color:var(--muted)' : 'color:var(--text)';
   return '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--faint)">' +
     '<input type="checkbox"' + checked + ' onchange="toggleShootItem(' + ti + ')" style="accent-color:#88c98a;cursor:pointer">' +
     '<input value="' + esc(t.text) + '" onchange="editShootItem(' + ti + ',\'text\',this.value)" style="flex:1;font-family:DM Mono,monospace;font-size:11px;background:none;border:none;border-bottom:1px solid transparent;padding:2px 0;outline:none;' + style + '" onfocus="this.style.borderBottomColor=\'var(--border)\'" onblur="this.style.borderBottomColor=\'transparent\'">' +
@@ -13494,7 +13494,7 @@ function renderVendorTodos() {
     sorted.forEach(function(st) {
       var t = st.t, ti = st.oi;
       var checked = t.done ? ' checked' : '';
-      var style = t.done ? 'text-decoration:line-through;color:var(--muted)' : 'color:var(--text)';
+      var style = t.done ? 'color:var(--muted)' : 'color:var(--text)';
       var sn = esc(name).replace(/'/g, "\\'");
       html += '<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--faint)">';
       html += '<input type="checkbox"' + checked + ' onchange="toggleVendorTodo(\'' + sn + '\',' + ti + ')" style="accent-color:#88c98a;cursor:pointer">';
