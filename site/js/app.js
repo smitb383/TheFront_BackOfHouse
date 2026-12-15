@@ -13226,6 +13226,7 @@ function renderWebGeneralTodos() {
 
 function addWebGeneralTodo(catKey, text) {
   if (!text) return;
+  if (document.activeElement) document.activeElement.blur();
   var data = getOvTasks();
   if (!data.categories[catKey]) data.categories[catKey] = [];
   data.categories[catKey].push({ text: text, done: false, added: new Date().toISOString() });
