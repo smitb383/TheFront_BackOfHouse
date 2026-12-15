@@ -10986,7 +10986,7 @@ function renderWebInventory() {
   keepingVendors.forEach(function(vendor) {
     var vi = data.vendors.indexOf(vendor);
     vendor.items.forEach(function(item, ii) {
-      var price = item.salePrice || 0;
+      var price = item.salePrice || item.costUsd || 0;
       var hasSz = item.sizes && item.sizes.length > 0;
       var missingCount = item.missing ? (typeof item.missing === 'number' ? item.missing : 1) : 0;
       var brokenCount = item.broken ? (typeof item.broken === 'number' ? item.broken : 1) : 0;
