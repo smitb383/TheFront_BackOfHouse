@@ -8209,7 +8209,7 @@ function renderInvNew() {
   if (!list) return;
   // Don't re-render if user is actively typing in a field
   var active = document.activeElement;
-  if (active && list.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
+  if (active && list.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' && active.type !== 'checkbox')) return;
   var data = invNewSyncConfirmed();
   if (!data.vendors.length) {
     list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px;font-family:Cormorant Garamond,serif;font-style:italic">No vendors with line sheets yet. Set a vendor\'s inventory status to "Received line sheet", "Confirmed stock", or "Received stock" to see them here.</div>';
@@ -10963,7 +10963,7 @@ function renderWebInventory() {
   if (!container) return;
   // Don't re-render if user is actively typing in a field (prevents losing focus/content)
   var active = document.activeElement;
-  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
+  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' && active.type !== 'checkbox')) return;
   var data = getInvNew();
   if (!data || !data.vendors) { container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);font-family:Cormorant Garamond,serif;font-style:italic">No inventory data.</div>'; return; }
 
@@ -13157,7 +13157,7 @@ function renderWebGeneralTodos() {
   var container = document.getElementById('web-general-todos');
   if (!container) return;
   var active = document.activeElement;
-  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
+  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && active.type !== 'checkbox'))) return;
   var data = getOvTasks();
   if (!data.categories) data.categories = {};
 
@@ -13281,7 +13281,7 @@ function renderWebShootList() {
   var container = document.getElementById('web-shoot-list');
   if (!container) return;
   var active = document.activeElement;
-  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
+  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' && active.type !== 'checkbox')) return;
   var data = getShootList();
   var items = data.items || [];
   var pending = items.filter(function(t) { return !t.done; }).length;
@@ -13435,7 +13435,7 @@ function renderVendorTodos() {
   var container = document.getElementById('vendor-todo-container');
   if (!container) return;
   var active = document.activeElement;
-  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) return;
+  if (active && container.contains(active) && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' && active.type !== 'checkbox')) return;
   renderWebTodoSummary();
   var todos = getVendorTodos();
   var inv = getInvNew();
