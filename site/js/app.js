@@ -13253,6 +13253,7 @@ function editWebGeneralTodo(catKey, ti, text) {
 
 function moveWebGeneralTodo(fromCat, ti, toCat) {
   if (!toCat) return;
+  if (document.activeElement) document.activeElement.blur();
   var data = getOvTasks();
   var tasks = data.categories[fromCat] || [];
   if (!tasks[ti]) return;
@@ -13264,6 +13265,7 @@ function moveWebGeneralTodo(fromCat, ti, toCat) {
 }
 
 function deleteWebGeneralTodo(catKey, ti) {
+  if (document.activeElement) document.activeElement.blur();
   var data = getOvTasks();
   var tasks = data.categories[catKey] || [];
   tasks.splice(ti, 1);
@@ -13529,6 +13531,7 @@ function addVendorTodoFor(vendorName, text) {
 }
 
 function toggleVendorTodo(vendorName, ti) {
+  if (document.activeElement) document.activeElement.blur();
   var todos = getVendorTodos();
   if (!todos.vendors[vendorName] || !todos.vendors[vendorName][ti]) return;
   todos.vendors[vendorName][ti].done = !todos.vendors[vendorName][ti].done;
@@ -13544,6 +13547,7 @@ function editVendorTodo(vendorName, ti, text) {
 }
 
 function deleteVendorTodo(vendorName, ti) {
+  if (document.activeElement) document.activeElement.blur();
   var todos = getVendorTodos();
   if (!todos.vendors[vendorName]) return;
   todos.vendors[vendorName].splice(ti, 1);
