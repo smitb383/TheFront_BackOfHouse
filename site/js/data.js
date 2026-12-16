@@ -439,7 +439,7 @@ localStorage.setItem = function(key, value) {
 
 // ── Merge logic for array-based keys (vendors, etc.) ──
 // Instead of last-write-wins, merge by item id so neither founder's additions get lost.
-var MERGEABLE_KEYS = ['popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'pl_data_v1', 'vendor_todos_v1', 'overview_tasks_v1'];
+var MERGEABLE_KEYS = ['popup_vendors_v1', 'front_vendors_v1', 'popup_inv_new_v1', 'pl_data_v1'];
 
 function _mergeArrayById(localArr, remoteArr, key) {
   if (!Array.isArray(localArr) || !Array.isArray(remoteArr)) return remoteArr;
