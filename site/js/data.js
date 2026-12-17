@@ -166,6 +166,8 @@ var _writeQueue = {};
 var _writeTimer = null;
 var _flushInProgress = false;
 var _flushAgain = false;
+// Track last local write time per key — polling won't overwrite for 5s after a local edit
+var _lastLocalWrite = {};
 
 // Track which vendorIds were modified locally so we can do surgical merges
 var _modifiedVendorIds = {};
@@ -432,6 +434,7 @@ localStorage.setItem = function(key, value) {
   }
 
   // Queue write to Supabase (send cleaned value)
+  _lastLocalWrite[key] = Date.now();
   _writeQueue[key] = cleanValue;
   if (_writeTimer) clearTimeout(_writeTimer);
   _writeTimer = setTimeout(_flushWrites, 1000); // batch rapid edits together
@@ -786,6 +789,8 @@ function _startPolling() {
       if (res.error || !res.data) return;
       res.data.forEach(function(row) {
         var key = row.key;
+        // Skip keys that were edited locally in the last 5 seconds
+        if (_lastLocalWrite[key] && (Date.now() - _lastLocalWrite[key]) < 5000) return;
         var remote = row.value;
         var localStr = _origGetItem.call(localStorage, key);
 
